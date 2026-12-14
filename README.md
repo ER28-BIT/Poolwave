@@ -1,9 +1,8 @@
-# Poolwave
+# Poolwave by MeasureTwice
 
 An interactive 3D map of liquidity across Solana trading pools. Compare where liquidity sits with where swaps are happening. A large, quiet pool and a small, active one look different even when they trade the same pair.
 
 ## Run in a minute
-Download Poolwave.html for the standalone version or unzip Poolwave-entry.zip for the full source tree. Run the following commands inside the extracted folder.
 
 With Python 3, run `python3 -m http.server 5173 --directory dist` from this folder. Open [Poolwave](http://localhost:5173/). The prebuilt site needs no API key or wallet. Any static host can serve the contents of `dist/` over HTTPS.
 
@@ -34,9 +33,19 @@ Poolwave identifies each asset by its Solana mint and each market by its on-chai
 
 [Open Poolwave](https://poolwave-solana.afootdune11.chatgpt.site) · Recorded examples from the bundled market snapshots
 
-![SOL pool activity](SOL.gif)
-![JitoSOL pool activity](JitoSOL.gif)
+![SOL pool activity](media/SOL.gif)
+![JitoSOL pool activity](media/JitoSOL.gif)
 
 ## Roadmap
 
 Optional Solana compressed NFT attestations could record a snapshot digest, pool address, data source and observation time. This is future work. The current app only exports images and links.
+
+## Share and install
+
+On the hosted site, select Snapshot and Create 8s MP4. Save the file, open Post on X and attach it manually. The link opens current pool data while the video preserves the observed values. Video encoding runs locally with WebAssembly. The standalone file supports PNG only.
+
+Install from a supporting browser's menu or the Install button when offered. On iOS use Safari's Share menu and Add to Home Screen. The service worker caches the interface and saved pool data. Live updates and first-time encoder loading need connectivity.
+
+Poolwave is developed by MeasureTwice as part of its blockchain development and learning services.
+
+The planned custom address is poolwave.measuretwice.xyz. Use the linked public demo until DNS validation completes.
