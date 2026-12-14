@@ -1,15 +1,38 @@
 # Deploy Poolwave by MeasureTwice
 
-## Existing deployment
+Poolwave uses a Cloudflare Worker with static assets. Wrangler uploads dist/ and serves those files without a custom JavaScript Worker entry point.
 
-The public application is https://poolwave-solana.afootdune11.chatgpt.site. The requested custom hostname poolwave.measuretwice.xyz is pending domain validation. The DNS request is supplied separately.
+## Connect the existing Worker
 
-## Optional Cloudflare Pages deployment
+Open the existing poolwave Worker, then Settings > Builds > Connect to Git. Choose ER28-BIT/Poolwave. If the repository is missing, authorize the Cloudflare GitHub App for that repository. Its repository ID is 1496578750.
 
-Connect this repository to Cloudflare Pages. Use main as the production branch, npm ci && npm run build as the build command, and dist as the output directory. No API key or environment secret is required. The included wrangler.jsonc supports a direct upload with npx wrangler pages deploy dist --project-name poolwave after authorized Cloudflare login and project setup.
+Use these settings.
 
-A new Pages deployment needs its own custom-domain binding and DNS target. Do not use the existing deployment's DNS values for a Pages project. Keep the existing public URL until the chosen replacement is live and verified.
+| Setting | Value |
+| --- | --- |
+| Production branch | main |
+| Root directory | Repository root (leave blank if shown as optional) |
+| Build command | npm ci && npm run build |
+| Deploy command | npm run deploy |
+| Preview/non-production command, if requested | npx wrangler versions upload |
+| Environment secrets | None required for the public market-data feed |
 
-## Validation
+Save the build configuration and trigger a production build. A successful build without a successful deployment will leave the old Hello world response running. Confirm the deployed commit and deployment status.
 
-Verify live and saved pool states, all five token selections, pool links, PNG generation, eight-second MP4 generation and a prefilled X draft. Installation is browser-dependent. Live API fetches and initial encoder download need connectivity.
+The Worker's name must remain poolwave. The existing domain binding for poolwave.measuretwice.xyz should point to this Worker. Avoid creating a separate Pages project or applying DNS records for the earlier hosted demo to this Worker.
+
+## Local validation and direct deployment
+
+Use Node 22.16 or newer.
+
+    npm ci
+    npm run build
+    npm run deploy:check
+
+The check packages the static assets without publishing. To publish from an authenticated Cloudflare terminal, run npm run deploy. Use a production deployment, rather than only uploading a version.
+
+## Verify production
+
+Open https://poolwave.measuretwice.xyz and confirm the Poolwave title and MeasureTwice byline. Verify app.js, style.css, encoder.js and data/SOL.json load successfully. A missing path should return HTTP 404. Check token switching, PNG and MP4 generation and a shared pool link. PWA installation depends on browser support.
+
+The interface can display timestamped saved responses while live requests recover. That state does not indicate a deployment failure.

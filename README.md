@@ -21,6 +21,10 @@ Poolwave reads CoinGecko's public [GeckoTerminal API](https://api.geckoterminal.
 - **Live** indicates a successful pool response and UTC retrieval time. Provider data may be cached. **Saved** indicates an earlier response with its retrieval time. Timestamped responses in dist/data support immediate first paint and outages. Press the timestamp to refresh.
 - This is a read-only view of indexed Solana data. Pool reserves are not a guarantee of execution price. There is no trading or signing functionality.
 
+## Cloudflare deployment
+
+The existing poolwave Worker serves dist/ as static assets. Build with npm ci && npm run build and deploy with npm run deploy. See [DEPLOY.md](DEPLOY.md) for Git connection and validation steps.
+
 ## Development
 
 Run `npm ci` then `npm run build` to rebuild dist/app.js from app.js and scene.js with esbuild and Three.js. The CSS, HTML, mint list, fonts, textures, notices and saved data live in dist. WebGL 2 renders the spheres where available. A canvas fallback uses the same materials. Reduced-motion preferences are respected.

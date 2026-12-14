@@ -1,1 +1,9 @@
-{"name":"poolwave","pages_build_output_dir":"./dist"}
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "poolwave",
+  "compatibility_date": "2026-12-14",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "none"
+  }
+}
