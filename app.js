@@ -1,3 +1,4 @@
+import {share} from './share.js'
 import {show,colors,playback} from './scene.js'
 import tokens from './dist/tokens.json'
 const $=id=>document.getElementById(id)
@@ -173,13 +174,14 @@ $('guide').onclick=()=>modal('Reading the pool map',`
 <p>CoinGecko’s public GeckoTerminal feed refreshes every minute. Saved views show the original retrieval time in UTC. Use Snapshot to save a still or share the live pool link.</p>`)
 function snapshot(){
  const p=pools[active], canvas=document.createElement('canvas')
+ const captured=stamp()
  canvas.width=1200;canvas.height=675
  const c=canvas.getContext('2d')
  c.fillStyle='#070c1c';c.fillRect(0,0,1200,675)
  function text(label,x,y,size,color='#f2f5ff',max=610){
   c.fillStyle=color;c.font='bold '+size+'px Manrope';c.fillText(label,x,y,max)
  }
- text('Poolwave   /   Solana',55,70,27,'#66f6d1')
+ text('Poolwave by MeasureTwice   /   Solana',55,70,27,'#66f6d1')
  text(p.name,55,185,64)
  text(p.dex+'   ·   '+symbol+' '+price(p.price),55,245,28,'#c2cce2')
  ;[['Liquidity',compact(p.liq)],['24h volume',compact(p.vol)],['5m swaps',p.swaps]].forEach(([k,v],i)=>{
@@ -204,6 +206,7 @@ function snapshot(){
    $('content').lastElementChild.textContent='The PNG captures these figures. Open pool shows the current market on GeckoTerminal.'
    return
   }
+  share(canvas,p,link,captured,name)
   $('copy').onclick=async()=>{
    try{await navigator.clipboard.writeText(link.href);$('copy').textContent='Link copied'}
    catch{const input=document.createElement('input');input.value=link.href;$('copy').replaceWith(input);input.select()}
