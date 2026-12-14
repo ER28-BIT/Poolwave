@@ -1,0 +1,219 @@
+import {show,colors,playback} from './scene.js'
+import tokens from './dist/tokens.json'
+const $=id=>document.getElementById(id)
+const paths={
+ camera:'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 11v6M12 7v.4',
+ down:'M5 9l7 7 7-7',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',close:'M5 5l14 14M19 5L5 19',
+ plus:'M5 12h14M12 5v14',minus:'M5 12h14',pause:'M8 6v12M16 6v12',play:'M7 4l12 8-12 8z',
+ target:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M12 1v5m0 12v5M1 12h5m12 0h5',
+ pulse:'M1 12h6l3-8 4 16 3-8h6',size:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M22 17a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ link:'M10 5H4v15h15v-6M14 4h6v6M20 4L10 14'
+}
+const icon=name=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>'
+document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)))
+playback(icon)
+const api='https://api.geckoterminal.com/api/v2/networks/solana/'
+const params=new URLSearchParams(location.search)
+let symbol=Object.hasOwn(tokens,params.get('token'))?params.get('token'):'SOL'
+let pools=[],active=0,at,live=false,epoch=0,loading=false,historyTimer
+let pinned=params.get('pool')
+if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pinned||''))pinned=null
+const cached=new Map(),candles=new Map()
+const compact=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:2})
+const price=v=>'$'+Number(v).toLocaleString('en-US',{maximumSignificantDigits:6,minimumFractionDigits:2})
+const names={orca:'Orca',raydium:'Raydium','raydium-clmm':'Raydium CLMM',meteora:'Meteora','meteora-dlmm':'Meteora DLMM',pumpswap:'PumpSwap'}
+function parse(rows){
+ return rows.map(({attributes:a,relationships:r})=>{
+  const dex=r.dex.data.id,base=r.base_token.data.id==='solana_'+tokens[symbol]
+  if(!base&&r.quote_token.data.id!=='solana_'+tokens[symbol])return null
+  const m=a.transactions.m5
+  return {id:a.address,name:a.name,dex:names[dex]||dex,base,price:Number((base?a.base_token_price_usd:a.quote_token_price_usd)??a.token_price_usd),liq:Number(a.reserve_in_usd),vol:Number(a.volume_usd.h24),buys:m.buys,sells:m.sells,swaps:m.buys+m.sells,delta:base?a.price_change_percentage?.h24:null}
+ }).filter(p=>p&&p.liq>0&&p.price>0&&Number.isFinite(p.vol)&&/^[A-Za-z0-9]+$/.test(p.id)).sort((a,b)=>b.vol-a.vol)
+}
+async function request(url){
+ const response=await fetch(window.localAssets?.[url]??url,{signal:AbortSignal.timeout(11000)})
+ if(!response.ok)throw Error(response.status)
+ return response.json()
+}
+function stamp(){return new Date(at).toISOString().slice(0,19).replace('T',' ')+' UTC'}
+function change(el,v){
+ el.textContent=v==null?'':(v>0?'+':'')+Number(v).toFixed(2)+'%'+(el.id==='change'?' 24h':'')
+ el.style.color=Number(v)>=0?'#61f2c7':'#ff8aa2'
+}
+function plot(list,p){
+ const canvas=$('chart'),w=canvas.width=600,h=canvas.height=180,c=canvas.getContext('2d')
+ const vals=list?.map(row=>Number(row[4])).reverse()||[]
+ if(vals.length<2){
+  $('charttitle').textContent='Swap count · 5m'
+  $('delta').textContent=''
+  c.font='26px Plex';c.fillStyle='#9caac6'
+  for(const [i,v] of [p.buys,p.sells].entries()){
+   c.fillText(i?'Sells':'Buys',0,56+80*i);c.fillStyle=i?'#ff8aa2':'#60ecc5'
+   c.fillRect(105,34+80*i,490*v/Math.max(1,p.buys,p.sells),20);c.fillStyle='#9caac6'
+  }
+  return
+ }
+ $('charttitle').textContent=symbol+' price · '+vals.length+'h'
+ change($('delta'),p.delta)
+ const low=Math.min(...vals),high=Math.max(...vals),color=vals.at(-1)>=vals[0]?'#54edc6':'#ff879e'
+ const points=vals.map((v,i)=>[i*(w-16)/(vals.length-1)+8,high===low?90:165-150*(v-low)/(high-low)])
+ c.beginPath();points.forEach(pt=>c.lineTo(...pt));c.strokeStyle=color;c.lineWidth=4;c.lineJoin='round';c.stroke()
+ c.lineTo(w-8,h);c.lineTo(8,h);const gradient=c.createLinearGradient(0,0,0,h)
+ gradient.addColorStop(0,color+'55');gradient.addColorStop(1,color+'00');c.fillStyle=gradient;c.fill()
+ c.fillStyle=color;c.beginPath();c.arc(...points.at(-1),6,0,7);c.fill()
+}
+function choosePool(i){
+ pinned=null
+ $('warning').hidden=true
+ select(i)
+}
+function select(i){
+ active=i;const p=pools[i];if(!p)return
+ $('details').hidden=false
+ $('focus').style.setProperty('--tone',colors[i]);$('pair').textContent=p.name
+ $('dex').textContent=p.dex;$('dex').insertAdjacentHTML('beforeend',icon('link'))
+ $('dex').href='https://www.geckoterminal.com/solana/pools/'+p.id
+ $('source').href=api+'tokens/'+tokens[symbol]+'/pools?page=1'
+ $('source').innerHTML='Data by CoinGecko · GeckoTerminal '+icon('link')
+ $('liq').textContent=compact(p.liq);$('vol').textContent=compact(p.vol)
+ for(const k of ['liq','vol'])$(k).title=price(p[k])
+ $('swaps').textContent=p.swaps.toLocaleString()
+ $('buy').textContent=p.buys+' buys';$('sell').textContent=p.sells+' sells'
+ $('split').firstElementChild.style.width=(p.swaps?100*p.buys/p.swaps:0)+'%'
+ $('split').hidden=!p.swaps
+ $('price').textContent=price(p.price);change($('change'),p.delta)
+ $('price').title='Selected token price in this pool'
+ $('prev').disabled=$('next').disabled=pools.length<2
+ show(pools,i,choosePool,compact)
+ const key=symbol+p.id, prior=candles.get(key)
+ plot((!live||Date.now()-prior?.at<300000)?prior?.list:null,p)
+ clearTimeout(historyTimer)
+ if(!live||Date.now()-prior?.at<300000)return
+ historyTimer=setTimeout(async()=>{
+  try{
+   const {data}=await request(api+'pools/'+p.id+'/ohlcv/hour?aggregate=1&limit=24&currency=usd&token='+(p.base?'base':'quote'))
+   const list=data.attributes.ohlcv_list
+   candles.set(key,{at:Date.now(),list})
+   if(p===pools[active])plot(list,p)
+  }catch{ /* The pool response already provides five-minute activity. */ }
+ },450)
+}
+function render(data,isLive){
+ const parsed=parse(data.data)
+ if(!parsed.length)throw Error('No priced pools')
+ const id=pinned||pools[active]?.id
+ pools=parsed.slice(0,5)
+ const requested=parsed.find(p=>p.id===pinned)
+ if(requested&&!pools.includes(requested))pools[4]=requested
+ $('warning').hidden=!pinned||!!requested
+ at=data.at;live=isLive
+ for(const [id,list] of Object.entries(data.history||{}))candles.set(symbol+id,{list,at:0})
+ $('fresh').classList.toggle('live',live)
+ $('fresh').textContent=live?'Live · '+stamp().slice(11):'Saved · '+stamp()
+ $('fresh').title='Refresh · '+stamp()
+ $('snap').disabled=false
+ select(Math.max(0,pools.findIndex(p=>p.id===id)))
+}
+async function refresh(reset=false){
+ if(loading&&!reset)return
+ const turn=++epoch,key=symbol
+ loading=true
+ if(reset){
+  pools=[];$('details').hidden=true;show([],0,select,compact)
+  $('snap').disabled=true;$('symbol').textContent=key
+  $('coin').innerHTML=coin(key);$('price').textContent=$('change').textContent=''
+  $('fresh').textContent='Fetching pools…';$('fresh').classList.remove('live')
+  try{
+   const local=cached.get(key)||await request('data/'+key+'.json')
+   if(turn===epoch)render(local,false)
+  }catch{}
+ }
+ if(turn!==epoch)return
+ try{
+  const res=await request(api+'tokens/'+tokens[key]+'/pools?page=1')
+  if(turn!==epoch)return
+  const wanted=pinned
+  if(wanted&&!res.data.some(row=>row.attributes.address===wanted)){
+   try{
+    const one=await request(api+'pools/'+wanted)
+    if(one.data?.attributes?.address===wanted&&wanted===pinned)res.data.push(one.data)
+   }catch{}
+  }
+  if(turn!==epoch)return
+  const data={at:new Date().toISOString(),data:res.data}
+  render(data,true);cached.set(key,data)
+ }catch{
+  if(turn===epoch){
+   live=false;$('fresh').classList.remove('live')
+   $('fresh').textContent=pools.length?'Saved · '+stamp():'Unavailable · Retry'
+  }
+ }finally{if(turn===epoch)loading=false}
+}
+function coin(k){return k==='SOL'?'<i class="sol"></i>':k==='USDC'?'$':k.slice(0,1)}
+$('fresh').onclick=()=>refresh()
+$('prev').onclick=()=>choosePool((active+pools.length-1)%pools.length)
+$('next').onclick=()=>choosePool((active+1)%pools.length)
+function modal(title,body){
+ $('title').textContent=title;$('content').innerHTML=body;$('modal').showModal()
+}
+$('close').onclick=()=>$('modal').close()
+$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').close()}
+$('choose').onclick=()=>{
+ modal('Select a Solana token',Object.entries(tokens).map(([k,id])=>'<button class="pick" data-token="'+k+'"><span class="coin">'+coin(k)+'</span>'+k+'<small>'+id.slice(0,5)+'…'+id.slice(-5)+'</small></button>').join(''))
+ document.querySelectorAll('.pick').forEach(el=>el.onclick=()=>{
+  symbol=el.dataset.token;pinned=null;$('warning').hidden=true;params.delete('pool');$('modal').close()
+  if(location.protocol!=='file:')window.history.replaceState(null,'','?token='+symbol);refresh(true)
+ })
+}
+$('guide').onclick=()=>modal('Reading the pool map',`
+<p>Choose a Solana token and tap a sphere to inspect a pool. Drag horizontally to rotate the view.</p>
+<p><b>Size</b> reflects reported USD liquidity on a cube-root scale, with a minimum radius for visibility. The map shows up to five pools ranked by 24-hour volume from the first results page. Opening a shared link reserves a spot for that pool. Colors distinguish pools.</p>
+<p><b>Pulse speed</b> increases with swaps in the last five minutes. Green particles spiral inward for buys and pink particles spiral outward for sells. Their proportions reflect aggregate counts. Buys and sells refer to the first token in each pair. Price and hourly closes refer to your selected token. The 24h change appears for base tokens.</p>
+<p>CoinGecko’s public GeckoTerminal feed refreshes every minute. Saved views show the original retrieval time in UTC. Use Snapshot to save a still or share the live pool link.</p>`)
+function snapshot(){
+ const p=pools[active], canvas=document.createElement('canvas')
+ canvas.width=1200;canvas.height=675
+ const c=canvas.getContext('2d')
+ c.fillStyle='#070c1c';c.fillRect(0,0,1200,675)
+ function text(label,x,y,size,color='#f2f5ff',max=610){
+  c.fillStyle=color;c.font='bold '+size+'px Manrope';c.fillText(label,x,y,max)
+ }
+ text('Poolwave   /   Solana',55,70,27,'#66f6d1')
+ text(p.name,55,185,64)
+ text(p.dex+'   ·   '+symbol+' '+price(p.price),55,245,28,'#c2cce2')
+ ;[['Liquidity',compact(p.liq)],['24h volume',compact(p.vol)],['5m swaps',p.swaps]].forEach(([k,v],i)=>{
+  text(k,55,340+i*64,26,'#a7b1ca');text(v,315,340+i*64,30)
+ })
+ text((live?'Observed':'Saved')+'   '+stamp(),55,565,21)
+ text('Data by CoinGecko / GeckoTerminal',55,615,20,'#a7b1ca')
+ const selected=new Image()
+ const source='sphere'+active+'.webp'
+ const link=new URL(location.href);link.search='';link.searchParams.set('token',symbol);link.searchParams.set('pool',p.id)
+ const tone=colors[active],name='Poolwave-'+symbol+'-'+Date.parse(at)+'.png'
+ selected.onload=()=>{
+  const glow=c.createRadialGradient(910,330,130,910,330,300)
+  glow.addColorStop(0,tone+'70');glow.addColorStop(1,tone+'00')
+  c.fillStyle=glow;c.fillRect(605,25,610,610);c.drawImage(selected,720,140,380,380)
+  text(p.id,675,615,17,'#a7b1ca',475)
+  const url=canvas.toDataURL('image/png')
+  modal('Share snapshot','<img alt="Timestamped pool snapshot" src="'+url+'"><div class="row"><a class="action" download="'+name+'" href="'+url+'">Save PNG</a><button id="copy">Copy live link</button></div><p>The PNG captures these figures. The link opens the current market view.</p>')
+  if(location.protocol==='file:'){
+   $('copy').textContent='Open pool'
+   $('copy').onclick=()=>window.open('https://www.geckoterminal.com/solana/pools/'+p.id,'_blank','noopener')
+   $('content').lastElementChild.textContent='The PNG captures these figures. Open pool shows the current market on GeckoTerminal.'
+   return
+  }
+  $('copy').onclick=async()=>{
+   try{await navigator.clipboard.writeText(link.href);$('copy').textContent='Link copied'}
+   catch{const input=document.createElement('input');input.value=link.href;$('copy').replaceWith(input);input.select()}
+  }
+ }
+ selected.src=window.localAssets?.[source]??source
+}
+$('snap').onclick=snapshot
+refresh(true)
+setInterval(()=>{if(!document.hidden)refresh()},60000)
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&Date.now()-Date.parse(at)>60000)refresh()
+})
