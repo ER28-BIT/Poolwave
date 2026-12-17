@@ -17,10 +17,13 @@ function assessmentOrigin() {
 }
 
 const origin = assessmentOrigin();
+const fortisxPreview = document.getElementById('fortisx-preview');
 function updateAssessmentLink() {
   link.hidden = true;
   link.removeAttribute('href');
-  const asset = new URLSearchParams(location.search).get('token');
+  const params = new URLSearchParams(location.search);
+  const asset = params.get('token');
+  fortisxPreview.hidden = poolDetails.hidden || asset !== 'SOL' || params.get('pilot') !== 'fortisx';
   if (!origin || poolDetails.hidden || (asset !== 'JitoSOL' && asset !== 'SOL')) {
     return;
   }
