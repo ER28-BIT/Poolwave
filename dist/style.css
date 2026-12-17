@@ -37,3 +37,11 @@ dialog{width:min(460px,92vw);background:#101629}dialog::backdrop{background:#010
 [hidden]{display:none!important}#content .row+.row{margin-top:12px}#install{color:#69ffda}@media(max-width:500px){header:has(#install:not([hidden])) #guide{display:none}#install{margin-left:auto;font-size:13px}}
 
 .byline{display:block;font-size:11px;letter-spacing:.2px;font-weight:500;color:#b0b8ce;margin-top:2px}.brand{line-height:1.1}
+
+#stakelens-assessment:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  text-align: center;
+}
