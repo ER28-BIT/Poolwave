@@ -61,3 +61,26 @@ dialog{width:min(460px,92vw);background:#101629}dialog::backdrop{background:#010
   outline: 2px solid #f5eeff;
   outline-offset: 5px;
 }
+
+#fortisx-preview {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+#fortisx-preview h2 { font-size: 16px; }
+#fortisx-preview p { color: var(--dim); font-size: 14px; }
+#fortisx-preview a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--mint);
+  text-decoration: underline;
+}
+#details:has(#fortisx-preview:not([hidden])) {
+  max-height: 95%;
+  overflow-y: auto;
+}
+@media (max-width: 760px) {
+  #details:has(#fortisx-preview:not([hidden])) { max-height: none; }
+}
