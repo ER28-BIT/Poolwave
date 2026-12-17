@@ -20,13 +20,15 @@ const origin = assessmentOrigin();
 function updateAssessmentLink() {
   link.hidden = true;
   link.removeAttribute('href');
-  if (!origin || poolDetails.hidden || new URLSearchParams(location.search).get('token') !== 'JitoSOL') {
+  const asset = new URLSearchParams(location.search).get('token');
+  if (!origin || poolDetails.hidden || (asset !== 'JitoSOL' && asset !== 'SOL')) {
     return;
   }
   const pool = poolLink.href.split('/').at(-1);
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pool)) return;
   const target = new URL('/assess', origin);
   target.searchParams.set('pool', pool);
+  if (asset === 'SOL') target.searchParams.set('asset', asset);
   link.href = target.href;
   link.hidden = false;
 }
