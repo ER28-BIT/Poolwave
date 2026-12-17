@@ -3,7 +3,7 @@ import base64, json, pathlib, sys
 root=pathlib.Path(__file__).resolve().parent/'dist'
 def encode(path,mime):
     return 'data:'+mime+';base64,'+base64.b64encode((root/path).read_bytes()).decode()
-html=(root/'index.html').read_text()
+html=(root/'index.html').read_text().replace('<script src="assessment-link.js" defer></script>', '')
 css=(root/'style.css').read_text()
 for name in ['body.woff2','mono.woff2']:
     css=css.replace(name,encode(name,'font/woff2'))

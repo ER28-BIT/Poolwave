@@ -53,3 +53,14 @@ On the hosted site, select Snapshot and Create 8s MP4. Save the file, open Post 
 Install from a supporting browser's menu or the Install button when offered. On iOS use Safari's Share menu and Add to Home Screen. The service worker caches the interface and saved pool data. Live updates and first-time encoder loading need connectivity.
 
 Poolwave is developed by MeasureTwice as part of its blockchain development and learning services.
+
+## StakeLens assessment link
+
+Run the StakeLens API on port 3000 and Poolwave on localhost, then select
+JitoSOL and a pool. **Assess JitoSOL exit cost** opens the browser assessment
+with the pool address as context. StakeLens obtains its execution quote
+independently of the selected Poolwave pool.
+
+On the hosted Poolwave site, the link appears only after the
+`stakelens-origin` meta tag in `dist/index.html` is set to the HTTPS origin
+of a deployed StakeLens service.
