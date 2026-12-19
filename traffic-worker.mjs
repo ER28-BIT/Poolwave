@@ -1,0 +1,80 @@
+import { DurableObject } from 'cloudflare:workers';
+
+const route = '/_internal/stakelens/discovery-v1';
+const events = ['guide','openapi','catalog','head','assessment','challenge'];
+const dayMs = 86_400_000;
+const deny = () => new Response(null, {status:404,headers:{'Cache-Control':'no-store'}});
+const verifyKey = crypto.subtle.importKey('jwk', {
+  kty:'OKP', crv:'Ed25519', x:'zaU2dE8i8_C8KXi_H_UMZyQiCiOhqHLp_qWzOv_ugis'
+}, 'Ed25519', false, ['verify']);
+
+function validUpdate(m, today) {
+  return m.op === 'count' && Number.isSafeInteger(m.day) && m.day >= today-1 && m.day <= today &&
+    typeof m.run === 'string' && /^[a-f0-9]{32}$/.test(m.run) &&
+    events.includes(m.event) && Number.isSafeInteger(m.total) && m.total > 0 && m.total <= 1e9;
+}
+
+// Workers serves matching static assets first. No browser or third party can
+// read or increment these counters without a signed StakeLens request.
+export default {
+  async fetch(request, env) {
+    if (new URL(request.url).pathname !== route || request.method !== 'POST') return deny();
+    const length = Number(request.headers.get('content-length'));
+    const sig = request.headers.get('x-stakelens-signature') || '';
+    if (!Number.isInteger(length) || length < 1 || length > 512 ||
+        request.headers.has('content-encoding') || !/^[A-Za-z0-9+/]{86}==$/.test(sig)) return deny();
+    let data;
+    const today = Math.floor(Date.now()/dayMs);
+    try {
+      const body = await request.arrayBuffer();
+      if (body.byteLength !== length || !await crypto.subtle.verify('Ed25519', await verifyKey,
+          Uint8Array.from(atob(sig), c=>c.charCodeAt(0)), body)) return deny();
+      data = JSON.parse(new TextDecoder().decode(body));
+      if (data.v !== 'stakelens-discovery-v1' || !Number.isSafeInteger(data.at) ||
+          Math.abs(Date.now()-data.at)>60000 ||
+          (data.op !== 'read' && !validUpdate(data, today))) return deny();
+    } catch { return deny(); }
+    const object = env.DISCOVERY.getByName('public-pilot-v1');
+    const result = data.op === 'read' ? await object.report() :
+      await object.count(data.day, data.run, data.event, data.total);
+    return Response.json(result,{headers:{'Cache-Control':'private, no-store'}});
+  }
+};
+
+export class DiscoveryTotals extends DurableObject {
+  constructor(ctx,env) {
+    super(ctx,env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS counts(
+      day INTEGER,run TEXT,event TEXT,total INTEGER,
+      PRIMARY KEY(day,run,event))`);
+  }
+
+  async count(day,run,event,total) {
+    const today = Math.floor(Date.now()/dayMs);
+    if (day<today-1 || day>today) throw Error('Clock mismatch');
+    if (await this.ctx.storage.getAlarm() === null) {
+      await this.ctx.storage.setAlarm((today+1)*dayMs+60000);
+    }
+    // The sender is a process, never a visitor. Retries and reordering
+    // cannot count one process's cumulative increments twice.
+    this.sql.exec(`INSERT INTO counts VALUES(?,?,?,?)
+      ON CONFLICT(day,run,event) DO UPDATE SET total=max(counts.total,excluded.total)`,
+      day,run,event,total);
+    return {ok:true};
+  }
+
+  report() {
+    const today = Math.floor(Date.now()/dayMs);
+    return {today, rows:this.sql.exec(`SELECT day,event,sum(total) AS total FROM counts
+      WHERE day BETWEEN ? AND ? GROUP BY day,event ORDER BY day,event`,today-29,today).toArray()};
+  }
+
+  async alarm() {
+    const today = Math.floor(Date.now()/dayMs);
+    this.sql.exec('DELETE FROM counts WHERE day < ?',today-29);
+    if (this.sql.exec('SELECT 1 FROM counts LIMIT 1').toArray().length) {
+      await this.ctx.storage.setAlarm((today+1)*dayMs+60000);
+    }
+  }
+}

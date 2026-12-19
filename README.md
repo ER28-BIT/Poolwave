@@ -65,3 +65,19 @@ independently of the selected Poolwave pool.
 On the hosted Poolwave site, the link appears only after the
 `stakelens-origin` meta tag in `dist/index.html` is set to the HTTPS origin
 of a deployed StakeLens service.
+
+## Private discovery totals
+
+Cloudflare serves matching static assets directly. The Worker handles a separate
+signed POST for the StakeLens public pilot. The endpoint rejects unsigned
+requests. Only the verification key is public. The dedicated Ed25519 signing
+key belongs in the StakeLens service configuration and must never be bundled
+with Poolwave. Rotate the verification key with the signer.
+
+The SQLite Durable Object retains the current and preceding 29 UTC dates.
+A daily alarm deletes expired rows. Each row records a UTC day, random server
+process ID, fixed event name and cumulative count. It receives no visitor
+identifiers, wallets, quotes or reports. Retried updates can only raise that
+process's total. Reads return only daily aggregates. Run
+`node --test test/*.cjs` after `npm ci` to test the handoff and restart behavior.
+Keep the namespace and migration history when deploying updates.
