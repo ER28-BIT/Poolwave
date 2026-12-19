@@ -22,16 +22,16 @@ function updateAssessmentLink() {
   link.hidden = true;
   link.removeAttribute('href');
   const params = new URLSearchParams(location.search);
-  const asset = params.get('token');
+  const asset = params.get('token') ?? 'SOL';
   fortisxPreview.hidden = poolDetails.hidden || asset !== 'SOL' || params.get('pilot') !== 'fortisx';
-  if (!origin || poolDetails.hidden || (asset !== 'JitoSOL' && asset !== 'SOL')) {
+  if (!origin || poolDetails.hidden || !['JitoSOL', 'SOL', 'JUP', 'BONK'].includes(asset)) {
     return;
   }
   const pool = poolLink.href.split('/').at(-1);
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pool)) return;
   const target = new URL('/assess', origin);
   target.searchParams.set('pool', pool);
-  if (asset === 'SOL') target.searchParams.set('asset', asset);
+  target.searchParams.set('asset', asset);
   link.href = target.href;
   link.hidden = false;
 }
