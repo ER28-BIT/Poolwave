@@ -57,8 +57,9 @@ Poolwave is developed by MeasureTwice as part of its blockchain development and 
 ## StakeLens assessment link
 
 Run the StakeLens API on port 3000 and Poolwave on localhost, then select
-JitoSOL and a pool. **Assess exit cost** opens the browser assessment
-with the pool address as context. StakeLens obtains its execution quote
+SOL, JitoSOL, JUP or BONK and a pool. **Assess exit cost** opens the browser
+assessment with the explicit asset and pool address as context. USDC has
+no exit link because it is the quote currency. StakeLens obtains its execution quote
 independently of the selected Poolwave pool.
 
 On the hosted Poolwave site, the link appears only after the
