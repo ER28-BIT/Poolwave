@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TX liquidity · Poolwave</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/network.css">
+<link rel="stylesheet" href="/tx.css">
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="#64f8d5" stroke-width="3.4" stroke-linecap="round"><path d="M3 19Q10 5 19 11T36 7M3 26Q10 12 19 18T36 14M3 33Q10 19 19 25T36 21"/></svg><span>Poolwave<small class="byline">by MeasureTwice</small></span></div>
+<nav class="chains" aria-label="Network"><a href="/">Solana</a><a href="/tx" aria-current="page">TX</a></nav>
+<button id="share" disabled>Copy link</button>
+</header>
+<div class="desk">
+<div class="controls">
+<label>TX DEX &nbsp; / &nbsp; ORDER BOOK
+<select id="markets" disabled><option>Loading markets…</option></select></label>
+<button id="refresh">Refresh</button>
+</div>
+<div id="status" role="status"></div>
+<div id="result" hidden>
+<div class="summary"><div><small>Best bid</small><strong id="bid"></strong></div>
+<div><small>Spread</small><strong id="spread"></strong></div>
+<div><small>Best ask</small><strong id="ask"></strong></div></div>
+<div id="units"></div>
+<details><summary>Market identifiers</summary><div id="denoms"></div></details>
+<h1>Liquidity by price</h1>
+<p>Tap a sphere or row to inspect cumulative depth from the best price. Sphere area shows quantity at one price, with a minimum dot for small orders. Bars show cumulative quantity on a shared scale.</p>
+<div id="focus" aria-live="polite"></div>
+<div class="panes" id="panes"></div>
+<p><a id="source">Inspect this book in StakeLens ↗</a></p>
+</div>
+<p>Source · TX DEX via StakeLens. Refresh reads the latest available snapshot, which may be cached for 20 seconds. Displayed orders can change or be cancelled. Depth excludes fees and trading restrictions. USTX is quoted in token units without a USD conversion.</p>
+</div>
+<script type="module" src="/tx.js"></script>
+</body></html>
