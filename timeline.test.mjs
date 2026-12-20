@@ -25,7 +25,7 @@ test('only matched, recent quantities from both live venues pass',()=>{
  assert.ok(!valid(report,'mint',500,now))
 })
 test('reject unsupported assets and sizes without fetching',async()=>{
- for(const query of ['asset=USDC&size=100','asset=SOL&size=99']){
-  assert.equal((await quotes(new Request('https://example.org/api/exit?'+query),{})).status,400)
+ for(const [asset,size] of [['USDC','100'],['SOL','99']]){
+  assert.equal((await quotes(asset,size,{})).status,400)
  }
 })

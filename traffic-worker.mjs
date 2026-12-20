@@ -1,5 +1,3 @@
-import tokens from './dist/tokens.json' with {type:'json'};
-import {quotes} from './routes.mjs';
 import { DurableObject } from 'cloudflare:workers';
 
 const route = '/_internal/stakelens/discovery-v1';
@@ -20,7 +18,6 @@ function validUpdate(m, today) {
 // read or increment these counters without a signed StakeLens request.
 export default {
   async fetch(request, env) {
-    if(new URL(request.url).pathname==='/api/exit')return quotes(request,tokens);
     if (new URL(request.url).pathname !== route || request.method !== 'POST') return deny();
     const length = Number(request.headers.get('content-length'));
     const sig = request.headers.get('x-stakelens-signature') || '';

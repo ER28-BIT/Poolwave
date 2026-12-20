@@ -1,3 +1,5 @@
+import {quotes} from './routes.mjs'
+import tokens from './dist/tokens.json'
 const $=id=>document.getElementById(id)
 export function openLens(asset,modal){
  modal('Exit comparison · '+asset,`<p>StakeLens estimates for this asset across routes. Neither route is restricted to the selected pool.</p>
@@ -13,7 +15,7 @@ export function openLens(asset,modal){
   size.disabled=form.querySelector('button').disabled=true
   out.textContent='Requesting two quotes…'
   try{
-   const res=await fetch('/api/exit?asset='+asset+'&size='+value,{cache:'no-store',signal:AbortSignal.timeout(50000)})
+   const res=await quotes(asset,String(value),tokens)
    if(!res.ok)throw Error()
    const data=await res.json()
    if(!out.isConnected)return
