@@ -30,7 +30,7 @@ export function compare(rows,index,asset,asOf,format,price,modal){
 // One sampled trade per poll, only while the same pool remains selected.
 export function tradeFeed(request,api,flash,label){
  const seen=new Map()
- let timer,generation=0
+ let timer,generation=0,nextRequest=0
  return (pool,live)=>{
   clearTimeout(timer)
   const run=++generation
@@ -40,6 +40,11 @@ export function tradeFeed(request,api,flash,label){
    if(run!==generation)return
    try{
     if(document.hidden)return
+    if(Date.now()<nextRequest){
+     label.textContent='Waiting for next trade sample'
+     return
+    }
+    nextRequest=Date.now()+20000
     const {data}=await request(api+'pools/'+pool.id+'/trades')
     if(run!==generation)return
     const trade=data.map(row=>row.attributes).filter(t=>t.tx_hash&&['buy','sell'].includes(t.kind)&&
@@ -53,8 +58,11 @@ export function tradeFeed(request,api,flash,label){
      seen.set(pool.id,trade.tx_hash)
      flash(pool.id,buy)
     }
-   }catch{if(run===generation)label.textContent='Trade sample unavailable'}
-   finally{if(run===generation)timer=setTimeout(poll,20000)}
+   }catch(error){
+    if(error.message==='429')nextRequest=Date.now()+60000
+    if(run===generation)label.textContent='Trade sample unavailable'
+   }
+   finally{if(run===generation)timer=setTimeout(poll,Math.max(1000,nextRequest-Date.now()))}
   }
   timer=setTimeout(poll,700)
  }
