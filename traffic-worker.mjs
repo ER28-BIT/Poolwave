@@ -1,3 +1,4 @@
+import {txBooks} from './tx-books.mjs'
 import {validSample,summary} from './reliability.mjs'
 import {collect} from './commercial.mjs'
 import { DurableObject } from 'cloudflare:workers';
@@ -20,6 +21,7 @@ function validUpdate(m, today) {
 // read or increment these counters without a signed StakeLens request.
 export default {
   async fetch(request, env) {
+    if(new URL(request.url).pathname==='/api/tx/books')return txBooks(request)
     if(new URL(request.url).pathname==='/api/interest')return collect(request,env)
     if (new URL(request.url).pathname !== route || request.method !== 'POST') return deny();
     const length = Number(request.headers.get('content-length'));
