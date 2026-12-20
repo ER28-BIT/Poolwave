@@ -1,12 +1,10 @@
 // No forwarded headers, payment payloads, redirects or user-controlled upstream URLs.
-export async function quotes(request,tokens){
- const params=new URL(request.url).searchParams
- const asset=params.get('asset'), size=params.get('size')
+export async function quotes(asset,size,tokens){
  const reply=(data,status)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
- if(request.method!=='GET'||!['SOL','JitoSOL','JUP','BONK'].includes(asset)||!['100','500','1000','2000'].includes(size))return reply({},400)
+ if(!['SOL','JitoSOL','JUP','BONK'].includes(asset)||!['100','500','1000','2000'].includes(size))return reply({},400)
  const mint=tokens[asset]
  try{
-  const res=await fetch('https://stakelens.onrender.com/assessment?'+new URLSearchParams({mint,positionUsd:size,compare:'jupiter',entry:'poolwave'}),{redirect:'error',signal:AbortSignal.timeout(45000)})
+  const res=await fetch('https://stakelens.onrender.com/assessment?'+new URLSearchParams({mint,positionUsd:size,compare:'jupiter',entry:'poolwave'}),{credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(45000)})
   if(!res.ok)return reply({},503)
   const {report:r}=await res.json(), j=r.comparison
   if(!valid(r,mint,Number(size)))return reply({},503)
