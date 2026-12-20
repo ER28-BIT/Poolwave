@@ -74,6 +74,17 @@ function frame(now){
  orbit(span*.31,-.32,.49,.23,1);orbit(span*.435,.28,.51,.2,2);orbit(span*.55,-.38,.51,.14,3);orbit(span*.61,.22,.66,.09,4)
  for(const [i,n] of nodes.entries()){
   const {x,y,r,pool}=n
+  if(n.flash && !paused){
+   const t=(clock-n.flash.start)/1.35
+   if(t>=1)delete n.flash
+   else{
+    ctx.save()
+    ctx.strokeStyle=n.flash.buy?'#5fffe0':'#ff7bb6'
+    ctx.globalAlpha=1-t;ctx.lineWidth=4
+    ctx.beginPath();ctx.arc(x,y,r+4+42*(n.flash.buy?1-t:t),0,Math.PI*2);ctx.stroke()
+    ctx.restore()
+   }
+  }
   const glow=ctx.createRadialGradient(x,y,r*.45,x,y,r*2.2)
   glow.addColorStop(0,colors[i]+'61');glow.addColorStop(.38,colors[i]+'22');glow.addColorStop(1,colors[i]+'00')
   ctx.fillStyle=glow;ctx.fillRect(x-r*2.2,y-r*2.2,r*4.4,r*4.4)
@@ -115,8 +126,13 @@ function frame(now){
  }
  requestAnimationFrame(frame)
 }
+export function flash(id,buy){
+ const node=nodes.find(n=>n.pool.id===id)
+ if(node&&!paused)node.flash={start:clock,buy}
+}
 export function show(pools,index,select,format){
  active=index
+ const focused=document.activeElement?.dataset.pool
  $('labels').replaceChildren()
  nodes=pools.map((pool,i)=>{
   const el=document.createElement('button');el.className='node';el.style.setProperty('--tone',colors[i])
@@ -124,10 +140,24 @@ export function show(pools,index,select,format){
   const tag=document.createElement('span');tag.className='tag';tag.textContent=pool.name
   const value=document.createElement('small');value.textContent=pool.dex+' · '+format(pool.liq)
   tag.append(value);el.append(tag);$('labels').append(el)
-  el.onclick=()=>{if(!moved)select(i)}
+  el.dataset.pool=pool.id
+  const preview=document.createElement('small')
+  preview.className='preview'
+  preview.textContent=pool.swaps+' swaps · 5m · '+pool.buys+' buys / '+pool.sells+' sells'
+  tag.append(preview)
+  el.onclick=e=>{
+   if(e.detail&&moved)return
+   select(i)
+   const target=$('labels').children[i]
+   if(!e.detail)target.focus({preventScroll:true})
+   else {target.classList.add('peek');setTimeout(()=>target.classList.remove('peek'),3500)}
+  }
+  el.onblur=()=>el.classList.remove('peek')
+  el.onpointerleave=e=>{if(e.pointerType==='mouse')el.classList.remove('peek')}
   return {pool,el}
  })
  resize();layout()
+ if(focused)nodes.find(n=>n.pool.id===focused)?.el.focus({preventScroll:true})
 }
 let moved=false
 $('space').onpointerdown=e=>{

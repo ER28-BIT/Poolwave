@@ -84,3 +84,22 @@ dialog{width:min(460px,92vw);background:#101629}dialog::backdrop{background:#010
 @media (max-width: 760px) {
   #details:has(#fortisx-preview:not([hidden])) { max-height: none; }
 }
+
+.node .preview{display:none;color:var(--tone);white-space:normal}
+.node:is(:hover,:focus-visible,.peek){z-index:30!important;outline:2px solid var(--tone);outline-offset:5px}
+.node:is(:hover,:focus-visible,.peek) .tag{background:#0c1428f5;border:1px solid var(--tone);border-radius:12px;padding:8px;width:min(190px,36vw);white-space:normal}
+.node:is(:hover,:focus-visible,.peek) .preview{display:block}
+#activity{display:flex;align-items:center;gap:10px;margin-top:14px}
+#compare,#duo select{background:#153339;color:#7cfbe0;border:1px solid #5fffe060;border-radius:10px;padding:10px;font:600 13px Plex}
+#compare{flex:none}
+#compare:hover{background:#205054}
+#trade,#asof{font:12px/1.45 Plex;color:#bac8e1}
+#duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+#duo section{background:#ffffff06;border-radius:14px;padding:10px;overflow-wrap:anywhere}
+#duo select{width:100%;padding:8px 3px}
+#duo section+section select{color:#d6bcff;background:#31244d;border-color:#b68aff77}
+#duo small,#duo b{display:block}
+#duo small{margin-top:12px;color:#abbad6;font-size:12px}
+#duo b{font-size:14px;font-variant-numeric:tabular-nums}
+#duo b:first-of-type{min-height:3.2em}
+@media(min-width:761px){#details{max-height:calc(100% - 22px);overflow:auto}}
