@@ -15,12 +15,22 @@ const status=$('status')
 let timer
 
 async function read(suffix=''){
-  const response=await fetch('https://stakelens.onrender.com/tx/books'+suffix,{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(50000)})
-  if(!response.ok)throw Error()
-  return response.json()
+  const control=new AbortController()
+  const timer=setTimeout(()=>control.abort(),9000)
+  try{
+    const response=await fetch('https://stakelens.onrender.com/tx/books'+suffix,{credentials:'omit',redirect:'error',signal:control.signal})
+    if(!response.ok)throw Error()
+    const data=await response.json()
+    if(suffix){
+      if(data?.executable!==false||!data.pair||![data.bids,data.asks].every(side=>
+        Array.isArray(side?.levels)&&Math.abs(Date.now()-Date.parse(side.at))<=60000))throw Error()
+    }else if(!Array.isArray(data?.pairs)||!data.pairs.length)throw Error()
+    return data
+  }finally{clearTimeout(timer)}
 }
 
-function draw({pair,bids,asks,spreadBps},partial){
+const blockLabel=side=>side.block?'Block '+side.block:'Block unavailable'
+function draw({pair,bids,asks,spreadBps,direct},partial){
   const human=!!(pair.baseUnit&&pair.quoteUnit)
   const unit=human?pair.baseUnit:'base atoms'
   const format=n=>human?(n/1000000n).toLocaleString('en-US')+('.'+String(n%1000000n).padStart(6,'0')).replace(/\.?0+$/,''):n.toLocaleString('en-US')
@@ -29,11 +39,12 @@ function draw({pair,bids,asks,spreadBps},partial){
   const sum=side=>side.levels.reduce((n,row)=>n+BigInt(row.quantity),0n)
   const maxTotal=Math.max(1,...sides.map(s=>Number(sum(s))))
   const peak=Math.max(1,...sides.flatMap(s=>s.levels.map(r=>Number(r.quantity))))
-  const same=bids.block===asks.block
+  const same=!direct&&bids.block===asks.block
   const limited=bids.partial||asks.partial
   const warnings=[]
   if(partial)warnings.push('Catalog truncated.')
-  if(!same)warnings.push('Different blocks. Compare sides separately.')
+  if(direct)warnings.push("Direct TX data · fetch times shown. Block heights and spread unavailable.")
+  else if(!same)warnings.push('Different blocks. Compare sides separately.')
   if(limited)warnings.push('Partial book. Only displayed levels are counted.')
   const sim=$('sim')
   sim.hidden=!(pair.featured && pair.baseUnit==='TX' && pair.quoteUnit==='USTX')
@@ -66,7 +77,7 @@ function draw({pair,bids,asks,spreadBps},partial){
         metrics.append(metric)
       }
       const note=(side.partial?'Partial book · unfilled is relative to visible orders only. ':'')+
-        (r.count?r.count+' '+(sell?'bid':'ask')+' level'+(r.count===1?'':'s'):'No visible orders on this side')+' · Block '+side.block
+        (r.count?r.count+' '+(sell?'bid':'ask')+' level'+(r.count===1?'':'s'):'No visible orders on this side')+' · '+blockLabel(side)
       box.replaceChildren(metrics,node('small',note))
     }catch{box.textContent='Unable to estimate this book. Refresh to retry.'}
   }
@@ -97,7 +108,7 @@ function draw({pair,bids,asks,spreadBps},partial){
     const book=node('div','','book')
     const orbit=node('div','','orbit')
     book.append(node('h2',title+' · '+format(sum(side))+' '+unit),
-      node('small','Block '+side.block+' · '+side.at+(side.partial?' · Truncated':'')))
+      node('small',blockLabel(side)+' · '+side.at+(side.partial?' · Truncated':'')))
     $('panes').append(book)
     if(!side.levels.length){book.append(node('p','No visible '+title.toLowerCase()+'.'));return}
     const header=node('div','','level')
@@ -142,7 +153,10 @@ async function load(){
   $('share').disabled=$('refresh').disabled=$('markets').disabled=true
   status.textContent='Reading TX markets…'
   try{
-    const catalog=await read()
+    const catalog=await read().catch(async()=>{
+      status.textContent='Trying TX directly…'
+      return (await import('./tx-direct.mjs')).directCatalog()
+    })
     const pairs=catalog.pairs.sort((a,b)=>Number(b.featured)-Number(a.featured)||label(a).localeCompare(label(b)))
     const pair=pairs.find(p=>market===null?p.featured:name(p)===market||p.id===market)
     const menu=$('markets')
@@ -161,12 +175,16 @@ async function load(){
     document.title=label(pair)+' · TX liquidity · Poolwave'
     history.replaceState(null,'',link(name(pair)))
     status.textContent='Reading both sides of the book…'
-    const book=await read('?id='+pair.id)
+    const fallback=async()=>{
+      status.textContent='Reading orders directly from TX…'
+      return (await import('./tx-direct.mjs')).directBook(pair)
+    }
+    const book=catalog.direct?await fallback():await read('?id='+pair.id).catch(fallback)
     if(book.pair.id!==pair.id||book.executable!==false)throw Error()
     draw(book,catalog.partial)
     $('share').disabled=false
   }catch{
-    status.textContent='TX data unavailable. Try refreshing in a minute.'
+    status.textContent='Cannot load TX data. Check your connection and select Refresh.'
   }finally{
     $('markets').disabled=!$('markets').options[1]
     $('refresh').disabled=false
