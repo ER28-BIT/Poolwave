@@ -11,8 +11,8 @@ test('reject foreign posts and accept only validated events',async()=>{
  const env={DISCOVERY:{getByName:()=>({interest:()=>count++})}}
  for(const origin of ['https://evil.example','https://poolwave.measuretwice.xyz']){
   const body=JSON.stringify(m)
-  const request=new Request(origin+'/api/interest',{method:'POST',body,headers:{origin,'Content-Type':'application/json','Content-Length':String(body.length)}})
-  assert.equal((await collect(request,env)).status,origin.includes('evil')?400:204)
+  const request=new Request(origin+'/api/interest',{method:'POST',body,headers:{origin,'X-Poolwave-Event':'1','Content-Type':'application/json','Content-Length':String(body.length)}})
+  assert.equal((await collect(request,env)).status,origin.includes('evil')?403:204)
  }
  assert.equal(count,1)
 })

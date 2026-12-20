@@ -16,8 +16,8 @@ export function interest(asset,source){
   if(seen.has(key))return
   seen.add(key)
   const body=JSON.stringify({id,stage,product,size:['depth','history'].includes(product)?0:size,asset,source,group})
-  fetch('/api/interest',{method:'POST',headers:{'Content-Type':'application/json'},body,
-   credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',keepalive:true}).catch(()=>{})
+  fetch('/api/interest',{method:'POST',headers:{'X-Poolwave-Event':'1','Content-Type':'application/json'},body,
+   credentials:'omit',referrerPolicy:'strict-origin',redirect:'error',keepalive:true}).catch(()=>{})
  }
  track('open')
  return {track,internal}

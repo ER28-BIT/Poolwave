@@ -10,12 +10,25 @@ export function valid(m){
  (['depth','history'].includes(m.product)?m.size===0:sizes.includes(m.size))))
 }
 export async function collect(request,env){
- const fail=()=>new Response(null,{status:400})
- if(request.method!=='POST'||request.headers.get('origin')!=='https://poolwave.measuretwice.xyz'||
- request.headers.get('content-type')!=='application/json'||request.headers.has('content-encoding')||
- !/^[1-9]\d{0,2}$/.test(request.headers.get('content-length')||''))return fail()
+ const fail=(status=400)=>new Response(null,{status})
+ // Non-simple header forces cross-origin browsers through preflight, which we deny.
+ const origin=request.headers.get('origin'),site=request.headers.get('sec-fetch-site')
+ if(request.method!=='POST'||request.headers.get('x-poolwave-event')!=='1'||
+    (!origin&&!site)||(origin&&origin!=='https://poolwave.measuretwice.xyz')||(site&&site!=='same-origin'))return fail(403)
+ if(request.headers.get('content-type')?.split(';')[0]!=='application/json'||request.headers.has('content-encoding'))return fail(415)
+ if(!request.body||Number(request.headers.get('content-length'))>512)return fail(413)
  let m
- try{m=await request.json()}catch{return fail()}
+ try{
+  const reader=request.body.getReader(),bytes=new Uint8Array(512)
+  let offset=0
+  for(;;){
+   const {value,done}=await reader.read()
+   if(done)break
+   if(offset+value.length>512){void reader.cancel();return fail(413)}
+   bytes.set(value,offset);offset+=value.length
+  }
+  m=JSON.parse(new TextDecoder().decode(bytes.subarray(0,offset)))
+ }catch{return fail()}
  if(!valid(m))return fail()
  await env.DISCOVERY.getByName('public-pilot-v1').interest(m)
  return new Response(null,{status:204,headers:{'Cache-Control':'no-store'}})
