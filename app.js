@@ -1,3 +1,4 @@
+import {reports} from './reports.js'
 import {record,changes} from './timeline.mjs'
 import {openLens} from './lens.js'
 import {compare,tradeFeed} from './explore.js'
@@ -103,6 +104,7 @@ $('now').onclick=()=>{
  render(frames().at(-1),false)
  refresh()
 }
+$('report').onclick=()=>reports(symbol,modal)
 $('routes').onclick=()=>openLens(symbol,modal)
 function choosePool(i){
  pinned=null
@@ -113,7 +115,7 @@ function select(i){
  active=i;const p=pools[i];if(!p)return
  $('details').hidden=false
  $('isolate').hidden=false
- $('routes').hidden=replay||symbol==='USDC'||location.protocol==='file:'
+ $('report').hidden=$('routes').hidden=replay||symbol==='USDC'||location.protocol==='file:'
  $('stakelens-assessment').parentNode.hidden=replay
  $('shift').textContent=p.move==null?'Waiting for a second observation':(p.move>0?'+':'')+compact(p.move)+' liquidity vs '+baseline
  $('shift').style.color=p.move==null||!p.move?'#bdc7de':p.move>0?'#67ffce':'#ff89ab'
@@ -218,7 +220,7 @@ $('fresh').onclick=()=>refresh()
 $('prev').onclick=()=>choosePool((active+pools.length-1)%pools.length)
 $('next').onclick=()=>choosePool((active+1)%pools.length)
 function modal(title,body){
- $('title').textContent=title;$('content').innerHTML=body;$('modal').showModal()
+ $('title').textContent=title;$('content').innerHTML=body;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0
 }
 $('close').onclick=()=>$('modal').close()
 $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').close()}
