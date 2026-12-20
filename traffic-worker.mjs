@@ -1,3 +1,4 @@
+import {collect} from './commercial.mjs'
 import { DurableObject } from 'cloudflare:workers';
 
 const route = '/_internal/stakelens/discovery-v1';
@@ -18,6 +19,7 @@ function validUpdate(m, today) {
 // read or increment these counters without a signed StakeLens request.
 export default {
   async fetch(request, env) {
+    if(new URL(request.url).pathname==='/api/interest')return collect(request,env)
     if (new URL(request.url).pathname !== route || request.method !== 'POST') return deny();
     const length = Number(request.headers.get('content-length'));
     const sig = request.headers.get('x-stakelens-signature') || '';
@@ -45,9 +47,21 @@ export class DiscoveryTotals extends DurableObject {
   constructor(ctx,env) {
     super(ctx,env);
     this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS interest(
+      day INTEGER, panel TEXT, cohort TEXT, source TEXT, asset TEXT,
+      product TEXT, stage TEXT, size INTEGER,
+      PRIMARY KEY(day,panel,product,stage)) WITHOUT ROWID`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS counts(
       day INTEGER,run TEXT,event TEXT,total INTEGER,
       PRIMARY KEY(day,run,event))`);
+  }
+
+  async interest(m){
+    const day=Math.floor(Date.now()/dayMs)
+    if(await this.ctx.storage.getAlarm()===null)await this.ctx.storage.setAlarm((day+1)*dayMs+60000)
+    // One selection and one export per product per dialog and UTC day.
+    this.sql.exec('INSERT OR IGNORE INTO interest VALUES(?,?,?,?,?,?,?,?)',
+      day,m.id,m.group,m.source,m.asset,m.product,m.stage,m.size)
   }
 
   async count(day,run,event,total) {
@@ -66,14 +80,17 @@ export class DiscoveryTotals extends DurableObject {
 
   report() {
     const today = Math.floor(Date.now()/dayMs);
-    return {today, rows:this.sql.exec(`SELECT day,event,sum(total) AS total FROM counts
+    const interest=this.sql.exec(`SELECT cohort,source,asset,product,stage,size,count(*) AS total
+      FROM interest WHERE day BETWEEN ? AND ? GROUP BY cohort,source,asset,product,stage,size`,today-29,today).toArray()
+    return {today, interest, rows:this.sql.exec(`SELECT day,event,sum(total) AS total FROM counts
       WHERE day BETWEEN ? AND ? GROUP BY day,event ORDER BY day,event`,today-29,today).toArray()};
   }
 
   async alarm() {
     const today = Math.floor(Date.now()/dayMs);
+    this.sql.exec('DELETE FROM interest WHERE day < ?',today-29);
     this.sql.exec('DELETE FROM counts WHERE day < ?',today-29);
-    if (this.sql.exec('SELECT 1 FROM counts LIMIT 1').toArray().length) {
+    if (this.sql.exec('SELECT 1 FROM counts UNION ALL SELECT 1 FROM interest LIMIT 1').toArray().length) {
       await this.ctx.storage.setAlarm((today+1)*dayMs+60000);
     }
   }

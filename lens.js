@@ -9,7 +9,7 @@ export function openLens(asset,modal){
  <div id="estimates" role="status"></div><button id="fromQuote">Research Report · Devnet</button><p><a id="full" target="_blank" rel="noopener">Full assessment on StakeLens ↗</a></p>`)
  $('full').href=$('stakelens-assessment').href
  const form=$('sizes'),out=$('estimates'),size=$('size')
- $('fromQuote').onclick=()=>reports(asset,modal,Number(size.value))
+ $('fromQuote').onclick=()=>reports(asset,modal,Number(size.value),'estimate')
  size.onchange=()=>out.replaceChildren()
  form.onsubmit=async e=>{
   e.preventDefault()
