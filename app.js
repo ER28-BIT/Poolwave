@@ -1,3 +1,5 @@
+import {compare,tradeFeed} from './explore.js'
+import {flash} from './scene.js'
 import {share} from './share.js'
 import {show,colors,playback} from './scene.js'
 import tokens from './dist/tokens.json'
@@ -64,6 +66,8 @@ function plot(list,p){
  gradient.addColorStop(0,color+'55');gradient.addColorStop(1,color+'00');c.fillStyle=gradient;c.fill()
  c.fillStyle=color;c.beginPath();c.arc(...points.at(-1),6,0,7);c.fill()
 }
+const track=tradeFeed(request,api,flash,$('trade'))
+$('compare').onclick=()=>compare(pools,active,symbol,$('fresh').textContent,compact,price,modal)
 function choosePool(i){
  pinned=null
  $('warning').hidden=true
@@ -86,6 +90,8 @@ function select(i){
  $('price').textContent=price(p.price);change($('change'),p.delta)
  $('price').title='Selected token price in this pool'
  $('prev').disabled=$('next').disabled=pools.length<2
+ $('compare').disabled=pools.length<2
+ track(p,live)
  show(pools,i,choosePool,compact)
  const key=symbol+p.id, prior=candles.get(key)
  plot((!live||Date.now()-prior?.at<300000)?prior?.list:null,p)
@@ -121,7 +127,7 @@ async function refresh(reset=false){
  const turn=++epoch,key=symbol
  loading=true
  if(reset){
-  pools=[];$('details').hidden=true;show([],0,select,compact)
+  track(null,false);pools=[];$('details').hidden=true;show([],0,select,compact)
   $('snap').disabled=true;$('symbol').textContent=key
   $('coin').innerHTML=coin(key);$('price').textContent=$('change').textContent=''
   $('fresh').textContent='Fetching pools…';$('fresh').classList.remove('live')
@@ -146,7 +152,7 @@ async function refresh(reset=false){
   render(data,true);cached.set(key,data)
  }catch{
   if(turn===epoch){
-   live=false;$('fresh').classList.remove('live')
+   track(null,false);live=false;$('fresh').classList.remove('live')
    $('fresh').textContent=pools.length?'Saved · '+stamp():'Unavailable · Retry'
   }
  }finally{if(turn===epoch)loading=false}
@@ -170,7 +176,7 @@ $('choose').onclick=()=>{
 $('guide').onclick=()=>modal('Reading the pool map',`
 <p>Choose a Solana token and tap a sphere to inspect a pool. Drag horizontally to rotate the view.</p>
 <p><b>Size</b> reflects reported USD liquidity on a cube-root scale, with a minimum radius for visibility. The map shows up to five pools ranked by 24-hour volume from the first results page. Opening a shared link reserves a spot for that pool. Colors distinguish pools.</p>
-<p><b>Pulse speed</b> increases with swaps in the last five minutes. Green particles spiral inward for buys and pink particles spiral outward for sells. Their proportions reflect aggregate counts. Buys and sells refer to the first token in each pair. Price and hourly closes refer to your selected token. The 24h change appears for base tokens.</p>
+<p>Drag to rotate. Hover, focus or tap a sphere to preview its activity. Compare two pools from one snapshot. A bright ring marks a newly sampled base-token trade from the last minute, inward for buys and outward for sells. Samples refresh every 20 seconds for the selected live pool.</p><p><b>Pulse speed</b> increases with swaps in the last five minutes. Green particles spiral inward for buys and pink particles spiral outward for sells. Their proportions reflect aggregate counts. Buys and sells refer to the first token in each pair. Price and hourly closes refer to your selected token. The 24h change appears for base tokens.</p>
 <p>CoinGecko’s public GeckoTerminal feed refreshes every minute. Saved views show the original retrieval time in UTC. Use Snapshot to save a still or share the live pool link.</p>`)
 function snapshot(){
  const p=pools[active], canvas=document.createElement('canvas')
