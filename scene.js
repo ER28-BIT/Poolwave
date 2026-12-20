@@ -51,6 +51,10 @@ function layout(){
   n.y=midY+dy*H*zoom+Math.sin(clock*.47+i*2)*4
   n.r=base*(.19+.81*Math.cbrt(n.pool.liq/max))*(1+n.z*.38)
   if(i===1&&!mobile)n.y=Math.max(n.y,$("token").offsetTop+$("token").offsetHeight+n.r+20)
+  if(focusMix&&i===active){
+   n.x+=(midX-n.x)*focusMix;n.y+=(H*.47-n.y)*focusMix;n.z+=(.25-n.z)*focusMix
+   n.r+=(Math.min(width*.225,H*.2)*zoom-n.r)*focusMix
+  }
   Object.assign(n.el.style,{width:n.r*2+'px',height:n.r*2+'px',left:n.x+'px',top:n.y+'px',zIndex:String(10+Math.round(n.z*10))})
  }
 }
@@ -65,14 +69,61 @@ function orbit(rad,slant,ratio,alpha,index){
  }
  ctx.restore()
 }
+function connections(){
+ const origin=nodes[active]
+ if(!origin)return
+ ctx.save()
+ for(const n of nodes){
+  if(n===origin||isolated)continue
+  const shared=n.pool.assets.filter(id=>origin.pool.assets.includes(id)).length
+  if(!shared)continue
+  const {x,y}=origin,dx=n.x-x,dy=n.y-y
+  ctx.beginPath();ctx.moveTo(x,y)
+  ctx.quadraticCurveTo(x+dx*.5-dy*.22,y+dy*.5+dx*.22,n.x,n.y)
+  ctx.strokeStyle=colors[active]+(shared===2?'98':'48')
+  ctx.lineWidth=shared===2?2:1.2
+  ctx.setLineDash([5,6]);ctx.lineDashOffset=-clock*7;ctx.stroke()
+ }
+ ctx.restore()
+}
+function trails(n){
+ const v=n.pool.relative
+ if(!v)return
+ const count=Math.min(18,4+Math.round(Math.log1p(Math.abs(v)*1000)*3))
+ ctx.save()
+ ctx.lineWidth=2;ctx.lineCap='round'
+ ctx.strokeStyle=v>0?'#5fffe0':'#ff82aa'
+ for(let j=0;j<count;j++){
+  const t=(clock*.46+j*.38196)%1,a=j*2.39996
+  const r=n.r+14+(v>0?1-t:t)*Math.min(55,n.r*.8)
+  ctx.globalAlpha=Math.sin(Math.PI*t)*.8
+  ctx.beginPath();ctx.moveTo(n.x+r*Math.cos(a),n.y+r*Math.sin(a))
+  ctx.lineTo(n.x+(r+10)*Math.cos(a),n.y+(r+10)*Math.sin(a));ctx.stroke()
+ }
+ ctx.restore()
+}
+let isolated=false,focusMix=0
+function isolate(on){
+ isolated=on
+ $('isolate').textContent=on?'Show all':'Focus pool'
+ $('isolate').setAttribute('aria-pressed',String(on))
+ for(const [i,n] of nodes.entries())n.el.hidden=on&&i!==active
+}
+$('isolate').onclick=()=>isolate(!isolated)
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open)isolate(false)})
 function frame(now){
  const dt=Math.min(.05,(now-previous)/1000);previous=now
  if(!paused)clock+=dt
+ focusMix+=(Number(isolated)-focusMix)*(paused?1:1-Math.exp(-12*dt))
+ if(Math.abs(Number(isolated)-focusMix)<.001)focusMix=Number(isolated)
  ctx.clearRect(0,0,W,H);ctx.drawImage(stars,0,0,W,H)
  layout()
  const span=Math.min(width,H*1.42)*zoom
  orbit(span*.31,-.32,.49,.23,1);orbit(span*.435,.28,.51,.2,2);orbit(span*.55,-.38,.51,.14,3);orbit(span*.61,.22,.66,.09,4)
+ connections()
  for(const [i,n] of nodes.entries()){
+  if(isolated&&i!==active)continue
+  trails(n)
   const {x,y,r,pool}=n
   if(n.flash && !paused){
    const t=(clock-n.flash.start)/1.35
@@ -119,7 +170,7 @@ function frame(now){
  }
  if(renderer){
   scene.children.forEach((mesh,i)=>{
-   const n=nodes[i];mesh.visible=!!n
+   const n=nodes[i];mesh.visible=!!n&&(!isolated||i===active)
    if(n){mesh.position.set(n.x,H-n.y,n.z*500);mesh.scale.setScalar(n.r)}
   })
   renderer.render(scene,camera)
@@ -145,6 +196,12 @@ export function show(pools,index,select,format){
   preview.className='preview'
   preview.textContent=pool.swaps+' swaps · 5m · '+pool.buys+' buys / '+pool.sells+' sells'
   tag.append(preview)
+  if(i===index){
+   const detail=document.createElement('small')
+   detail.className='deep'
+   detail.textContent=preview.textContent+' · '+format(pool.vol)+' volume (24h)'
+   tag.append(detail)
+  }
   el.onclick=e=>{
    if(e.detail&&moved)return
    select(i)
@@ -156,13 +213,14 @@ export function show(pools,index,select,format){
   el.onpointerleave=e=>{if(e.pointerType==='mouse')el.classList.remove('peek')}
   return {pool,el}
  })
+ isolate(isolated&&!!nodes.length)
  resize();layout()
  if(focused)nodes.find(n=>n.pool.id===focused)?.el.focus({preventScroll:true})
 }
 let moved=false
 $('space').onpointerdown=e=>{
  moved=false
- if(e.target.closest('#token,.controls'))return
+ if(e.target.closest('#token,.controls,#isolate'))return
  drag={x:e.clientX,angle}
 }
 window.addEventListener('pointermove',e=>{
@@ -173,7 +231,7 @@ window.addEventListener('pointermove',e=>{
 })
 window.addEventListener('pointerup',()=>drag=null)
 window.addEventListener('pointercancel',()=>drag=null)
-$('reset').onclick=()=>{angle=0;zoom=1}
+$('reset').onclick=()=>{angle=0;zoom=1;isolate(false)}
 $('plus').onclick=()=>zoom=Math.min(1.4,zoom+.1)
 $('minus').onclick=()=>zoom=Math.max(.65,zoom-.1)
 export function playback(icon){

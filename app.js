@@ -1,3 +1,5 @@
+import {record,changes} from './timeline.mjs'
+import {openLens} from './lens.js'
 import {compare,tradeFeed} from './explore.js'
 import {flash} from './scene.js'
 import {share} from './share.js'
@@ -31,7 +33,7 @@ function parse(rows){
   const dex=r.dex.data.id,base=r.base_token.data.id==='solana_'+tokens[symbol]
   if(!base&&r.quote_token.data.id!=='solana_'+tokens[symbol])return null
   const m=a.transactions.m5
-  return {id:a.address,name:a.name,dex:names[dex]||dex,base,price:Number((base?a.base_token_price_usd:a.quote_token_price_usd)??a.token_price_usd),liq:Number(a.reserve_in_usd),vol:Number(a.volume_usd.h24),buys:m.buys,sells:m.sells,swaps:m.buys+m.sells,delta:base?a.price_change_percentage?.h24:null}
+  return {assets:[r.base_token.data.id,r.quote_token.data.id],id:a.address,name:a.name,dex:names[dex]||dex,base,price:Number((base?a.base_token_price_usd:a.quote_token_price_usd)??a.token_price_usd),liq:Number(a.reserve_in_usd),vol:Number(a.volume_usd.h24),buys:m.buys,sells:m.sells,swaps:m.buys+m.sells,delta:base?a.price_change_percentage?.h24:null}
  }).filter(p=>p&&p.liq>0&&p.price>0&&Number.isFinite(p.vol)&&/^[A-Za-z0-9]+$/.test(p.id)).sort((a,b)=>b.vol-a.vol)
 }
 async function request(url){
@@ -68,6 +70,40 @@ function plot(list,p){
 }
 const track=tradeFeed(request,api,flash,$('trade'))
 $('compare').onclick=()=>compare(pools,active,symbol,$('fresh').textContent,compact,price,modal)
+const sessions=new Map()
+let replay=false,interval,baseline
+function frames(){
+ if(!sessions.has(symbol))sessions.set(symbol,[])
+ return sessions.get(symbol)
+}
+function stop(){
+ clearInterval(interval);interval=null
+ $('run').textContent='Play'
+}
+function seek(i){
+ const frame=frames()[i]
+ if(!frame)return
+ replay=true
+ $('seek').value=i
+ render(frame,false)
+}
+$('seek').oninput=()=>{stop();seek(Number($('seek').value))}
+$('run').onclick=()=>{
+ if(interval)return stop()
+ if(!replay||Number($('seek').value)===frames().length-1)seek(0)
+ $('run').textContent='Pause'
+ interval=setInterval(()=>{
+  const i=Number($('seek').value)+1
+  seek(i)
+  if(i>=frames().length-1)stop()
+ },2400)
+}
+$('now').onclick=()=>{
+ stop();replay=false
+ render(frames().at(-1),false)
+ refresh()
+}
+$('routes').onclick=()=>openLens(symbol,modal)
 function choosePool(i){
  pinned=null
  $('warning').hidden=true
@@ -76,6 +112,11 @@ function choosePool(i){
 function select(i){
  active=i;const p=pools[i];if(!p)return
  $('details').hidden=false
+ $('isolate').hidden=false
+ $('routes').hidden=replay||symbol==='USDC'||location.protocol==='file:'
+ $('stakelens-assessment').parentNode.hidden=replay
+ $('shift').textContent=p.move==null?'Waiting for a second observation':(p.move>0?'+':'')+compact(p.move)+' liquidity vs '+baseline
+ $('shift').style.color=p.move==null||!p.move?'#bdc7de':p.move>0?'#67ffce':'#ff89ab'
  $('focus').style.setProperty('--tone',colors[i]);$('pair').textContent=p.name
  $('dex').textContent=p.dex;$('dex').insertAdjacentHTML('beforeend',icon('link'))
  $('dex').href='https://www.geckoterminal.com/solana/pools/'+p.id
@@ -94,7 +135,7 @@ function select(i){
  track(p,live)
  show(pools,i,choosePool,compact)
  const key=symbol+p.id, prior=candles.get(key)
- plot((!live||Date.now()-prior?.at<300000)?prior?.list:null,p)
+ plot(replay?null:(!live||Date.now()-prior?.at<300000)?prior?.list:null,p)
  clearTimeout(historyTimer)
  if(!live||Date.now()-prior?.at<300000)return
  historyTimer=setTimeout(async()=>{
@@ -114,19 +155,33 @@ function render(data,isLive){
  const requested=parsed.find(p=>p.id===pinned)
  if(requested&&!pools.includes(requested))pools[4]=requested
  $('warning').hidden=!pinned||!!requested
+ if(isLive)record(frames(),data)
+ const n=frames().length,idx=replay?Number($('seek').value):n-1
+ const prior=frames()[idx-1]
+ changes(pools,prior&&frames()[idx]===data?parse(prior.data):[])
+ baseline=prior?prior.at.slice(11,19)+' UTC':''
+ $('seek').max=Math.max(0,n-1)
+ $('seek').value=Math.max(0,idx)
+ $('run').disabled=$('seek').disabled=n<2
+ $('now').hidden=!replay
+ $('moment').textContent=(replay?'Replay · '+data.at.slice(11,19)+' UTC':n<2?'Replay starts after two live readings':n+' / 60 observations this session')
+ $('fresh').disabled=replay
+ document.body.classList.toggle('replaying',replay)
  at=data.at;live=isLive
  for(const [id,list] of Object.entries(data.history||{}))candles.set(symbol+id,{list,at:0})
  $('fresh').classList.toggle('live',live)
- $('fresh').textContent=live?'Live · '+stamp().slice(11):'Saved · '+stamp()
+ $('fresh').textContent=live?'Live · '+stamp().slice(11):(replay?'Replay · ':'Saved · ')+stamp()
  $('fresh').title='Refresh · '+stamp()
  $('snap').disabled=false
  select(Math.max(0,pools.findIndex(p=>p.id===id)))
 }
 async function refresh(reset=false){
- if(loading&&!reset)return
+ if(!reset&&(loading||replay))return
  const turn=++epoch,key=symbol
  loading=true
  if(reset){
+  stop();replay=false;$('fresh').disabled=false;$('isolate').hidden=true
+  document.body.classList.remove('replaying')
   track(null,false);pools=[];$('details').hidden=true;show([],0,select,compact)
   $('snap').disabled=true;$('symbol').textContent=key
   $('coin').innerHTML=coin(key);$('price').textContent=$('change').textContent=''
@@ -149,9 +204,10 @@ async function refresh(reset=false){
   }
   if(turn!==epoch)return
   const data={at:new Date().toISOString(),data:res.data}
+  if(replay)return
   render(data,true);cached.set(key,data)
  }catch{
-  if(turn===epoch){
+  if(turn===epoch&&!replay){
    track(null,false);live=false;$('fresh').classList.remove('live')
    $('fresh').textContent=pools.length?'Saved · '+stamp():'Unavailable · Retry'
   }
@@ -176,7 +232,7 @@ $('choose').onclick=()=>{
 $('guide').onclick=()=>modal('Reading the pool map',`
 <p>Choose a Solana token and tap a sphere to inspect a pool. Drag horizontally to rotate the view.</p>
 <p><b>Size</b> reflects reported USD liquidity on a cube-root scale, with a minimum radius for visibility. The map shows up to five pools ranked by 24-hour volume from the first results page. Opening a shared link reserves a spot for that pool. Colors distinguish pools.</p>
-<p>Drag to rotate. Hover, focus or tap a sphere to preview its activity. Compare two pools from one snapshot. A bright ring marks a newly sampled base-token trade from the last minute, inward for buys and outward for sells. Samples refresh every 20 seconds for the selected live pool.</p><p><b>Pulse speed</b> increases with swaps in the last five minutes. Green particles spiral inward for buys and pink particles spiral outward for sells. Their proportions reflect aggregate counts. Buys and sells refer to the first token in each pair. Price and hourly closes refer to your selected token. The 24h change appears for base tokens.</p>
+<p>Curves connect the selected pool to pools with a shared asset. Brighter links share both assets. Teal trails move inward when reported USD liquidity rises, pink outward when it falls. Prices can move these totals without any transfers.</p><p>Replay keeps the last 60 successful readings per asset in this tab. Playback steps through observations, regardless of elapsed time. Latest resumes updates.</p><p>Drag to rotate. Hover, focus or tap a sphere to preview its activity. Compare two pools from one snapshot. A bright ring marks a newly sampled base-token trade from the last minute, inward for buys and outward for sells. Samples refresh every 20 seconds for the selected live pool.</p><p><b>Pulse speed</b> increases with swaps in the last five minutes. Green particles spiral inward for buys and pink particles spiral outward for sells. Their proportions reflect aggregate counts. Buys and sells refer to the first token in each pair. Price and hourly closes refer to your selected token. The 24h change appears for base tokens.</p>
 <p>CoinGecko’s public GeckoTerminal feed refreshes every minute. Saved views show the original retrieval time in UTC. Use Snapshot to save a still or share the live pool link.</p>`)
 function snapshot(){
  const p=pools[active], canvas=document.createElement('canvas')
@@ -193,7 +249,7 @@ function snapshot(){
  ;[['Liquidity',compact(p.liq)],['24h volume',compact(p.vol)],['5m swaps',p.swaps]].forEach(([k,v],i)=>{
   text(k,55,340+i*64,26,'#a7b1ca');text(v,315,340+i*64,30)
  })
- text((live?'Observed':'Saved')+'   '+stamp(),55,565,21)
+ text((replay?'Replay':live?'Observed':'Saved')+'   '+stamp(),55,565,21)
  text('Data by CoinGecko / GeckoTerminal',55,615,20,'#a7b1ca')
  const selected=new Image()
  const source='sphere'+active+'.webp'

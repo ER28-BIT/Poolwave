@@ -14,7 +14,7 @@
 <div class="price"><span id="price"></span> <span id="change"></span></div>
 <button id="fresh" title="Refresh market data">Fetching pools…</button>
 </div>
-<div id="legend"><span data-icon="size">Liquidity</span><span data-icon="pulse">5m swaps</span></div>
+<button id="isolate" hidden aria-pressed="false">Focus pool</button><div id="legend"><span data-icon="size">Liquidity</span><span data-icon="pulse">5m swaps</span></div>
 <div class="controls"><button data-icon="minus" aria-label="Zoom out" title="Zoom out" id="minus"></button><button data-icon="plus" id="plus" title="Zoom in" aria-label="Zoom in"></button><button data-icon="target" id="reset" title="Reset camera" aria-label="Reset camera"></button><button data-icon="pause" id="play" aria-label="Pause motion" title="Pause motion"></button></div>
 </section>
 <aside id="details" hidden>
@@ -23,6 +23,9 @@
 <div id="chartbox"><div class="row"><span id="charttitle">Price · 24h</span><span id="delta"></span></div><canvas id="chart"></canvas></div>
 <dl><dt>Liquidity</dt><dd id="liq"></dd><dt>Volume · 24h</dt><dd id="vol"></dd><dt>Swaps · 5m</dt><dd id="swaps"></dd></dl>
 <div id="split"><span></span></div><div class="row splittext"><span id="buy"></span><span id="sell"></span></div>
+<div id="history"><div id="shift"></div><div id="moment"></div>
+<div id="timeline"><button id="run" disabled>Play</button><input type="range" min="0" max="0" value="0" disabled id="seek" aria-label="Recorded observation"><button id="now" hidden>Latest</button></div></div>
+<button id="routes" hidden>Compare exit routes ↗</button>
 <div id="activity"><button id="compare">Compare pools</button><small id="trade"></small></div>
 <a id="source" target="_blank" rel="noopener">Data by CoinGecko</a>
 <section id="fortisx-preview" aria-labelledby="fortisx-preview-title" hidden>

@@ -1,4 +1,4 @@
-const key='poolwave-m2-3'
+const key='poolwave-m2-4'
 self.addEventListener('install',e=>e.waitUntil(caches.open(key).then(cache=>cache.addAll(['./','app.js','style.css','body.woff2','mono.woff2','manifest.webmanifest','icon192.png','icon512.png',...[0,1,2,3,4].map(n=>'sphere'+n+'.webp'),...['SOL','JitoSOL','USDC','JUP','BONK'].map(t=>'data/'+t+'.json')]))))
 self.addEventListener('fetch',e=>{
  const url=new URL(e.request.url)
