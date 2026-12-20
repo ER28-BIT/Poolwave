@@ -1,0 +1,18 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {collect,valid} from './commercial.mjs'
+const m={id:'a'.repeat(32),group:'internal',source:'pool',product:'research',asset:'SOL',size:1000,stage:'export'}
+test('only allow browser interest, no revenue or wallet fields',async()=>{
+ for(const change of [{wallet:'fake'},{asset:'USDC'},{stage:'payment'},{group:'external_agent'},{id:1},{product:'history'},{product:'cnft',asset:'BONK'},{size:123}])assert.equal(valid({...m,...change}),false)
+ for(const product of ['research','cnft','gap','depth','history'])assert.ok(valid({...m,product,size:['history','depth'].includes(product)?0:500}))
+})
+test('reject foreign posts and accept only validated events',async()=>{
+ let count=0
+ const env={DISCOVERY:{getByName:()=>({interest:()=>count++})}}
+ for(const origin of ['https://evil.example','https://poolwave.measuretwice.xyz']){
+  const body=JSON.stringify(m)
+  const request=new Request(origin+'/api/interest',{method:'POST',body,headers:{origin,'Content-Type':'application/json','Content-Length':String(body.length)}})
+  assert.equal((await collect(request,env)).status,origin.includes('evil')?400:204)
+ }
+ assert.equal(count,1)
+})

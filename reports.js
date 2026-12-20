@@ -1,9 +1,11 @@
+import {interest} from './interest.js'
 import {catalog,plan} from './research.mjs'
 const $=id=>document.getElementById(id)
 const price=n=>(n/1e6).toFixed(2)
-export function reports(symbol,modal,initial=1000){
+export function reports(symbol,modal,initial=1000,source='pool'){
+ const {track,internal}=interest(symbol,source)
  modal('Research Report · '+symbol,`
- <div id="reports"><p class="sandbox">Solana devnet · Mainnet billing off</p>
+ <div id="reports"><p class="sandbox">Solana devnet · Mainnet billing off ${internal?'· Internal test':''}</p>
  <p>Prepare a request for a local x402 agent. Prices are in test USDC. No wallet connection, payment or mint occurs here.</p>
  <div id="catalog" role="group" aria-label="Research products"></div>
  <div id="config"><p id="description"></p>
@@ -15,7 +17,7 @@ export function reports(symbol,modal,initial=1000){
  <details><summary>Inspect request &amp; test locally</summary>
  <p>Run the matching StakeLens devnet service locally. The checker requests unsigned 402 challenges and checks the expected terms. It cannot sign or settle. Supply the independently verified devnet payee.</p>
  <a href="/check-research.mjs" download>Download checker</a>
- <pre id="command"></pre><pre id="payload"></pre></details></div>`)
+ <pre id="command"></pre><pre id="payload"></pre></details><small>We count panel opens, selections and export clicks by asset, size and entry point for 30 days. A random code groups actions in this panel only. No wallet is collected.</small></div>`)
  const out=$('payload'),save=$('export'),amount=$('amount'),bps=$('bps'),ack=$('ack').querySelector('input')
  amount.value=String(initial)
  let current,revision=0,file
@@ -25,7 +27,7 @@ export function reports(symbol,modal,initial=1000){
   b.disabled=!p.assets.includes(symbol)
   cost.textContent=b.disabled?'SOL / JitoSOL':price(p.total)
   b.append(name,cost);$('catalog').append(b)
-  b.onclick=()=>select(p)
+  b.onclick=()=>{select(p);track('select',p.id,Number(amount.value))}
   return b
  })
  function select(p){
@@ -61,7 +63,9 @@ export function reports(symbol,modal,initial=1000){
   if(save.disabled||!out.textContent)return
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([out.textContent],{type:'application/json'}))
-  a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+  a.download=file;a.click()
+  track('select',current.id,Number(amount.value))
+  track('export',current.id,Number(amount.value));setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  }
  select(catalog.products[0])
 }
