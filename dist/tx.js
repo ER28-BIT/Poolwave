@@ -1,3 +1,4 @@
+import {simulate,quantity} from './depth.mjs'
 const $=id=>document.getElementById(id)
 const node=(tag,text='',cls='')=>{
   const el=document.createElement(tag)
@@ -34,7 +35,48 @@ function draw({pair,bids,asks,spreadBps},partial){
   if(partial)warnings.push('Catalog truncated.')
   if(!same)warnings.push('Different blocks. Compare sides separately.')
   if(limited)warnings.push('Partial book. Only displayed levels are counted.')
+  const sim=$('sim')
+  sim.hidden=!(pair.featured && pair.baseUnit==='TX' && pair.quoteUnit==='USTX')
+  const estimate=()=>{
+    if(sim.hidden)return
+    const box=$('estimate')
+    const direction=$('direction').value
+    const sell=direction==='sell'
+    const side=sell?bids:asks
+    const elapsed=Date.now()-Date.parse(side.at)
+    if(!Number.isFinite(elapsed)||elapsed>60000||elapsed< -15000){
+      box.textContent='Refresh to simulate with a current book.'
+      return
+    }
+    try{
+      const r=simulate($('size').value.trim(),direction,side.levels)
+      if(!r){
+        box.textContent='Enter a positive TX amount with up to six decimal places, without commas.'
+        return
+      }
+      const metrics=node('div','','metrics')
+      for(const [label,value] of [
+        ['Filled',quantity(r.filled)+' TX'],
+        ['Unfilled',quantity(r.remaining)+' TX'],
+        ['Avg. price per TX',r.average?r.average+' USTX':'—'],
+        [sell?'Est. proceeds':'Est. cost',r.total+' USTX']
+      ]){
+        const metric=node('div')
+        metric.append(node('small',label),node('strong',value))
+        metrics.append(metric)
+      }
+      const note=(side.partial?'Partial book · unfilled is relative to visible orders only. ':'')+
+        (r.count?r.count+' '+(sell?'bid':'ask')+' level'+(r.count===1?'':'s'):'No visible orders on this side')+' · Block '+side.block
+      box.replaceChildren(metrics,node('small',note))
+    }catch{box.textContent='Unable to estimate this book. Refresh to retry.'}
+  }
+  $('size').oninput=estimate
+  $('direction').onchange=estimate
+  let expired
   const age=()=> {
+    const now=Date.now()
+    const flags=sides.map(s=>now-Date.parse(s.at)>60000||now-Date.parse(s.at)< -15000).join()
+    if(flags!==expired){estimate();expired=flags}
     const oldest=Math.min(...sides.map(s=>Date.parse(s.at)))
     const stale=!Number.isFinite(oldest)||Date.now()-oldest>60000
     status.textContent=[stale?'Stale snapshot · refresh before comparing.':'Read-only snapshot',...warnings].join(' ')

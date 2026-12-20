@@ -6,7 +6,7 @@
 <title>TX liquidity · Poolwave</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/network.css">
-<link rel="stylesheet" href="/tx.css">
+<link rel="stylesheet" href="/tx.css?v=depth1">
 </head>
 <body>
 <header>
@@ -27,6 +27,15 @@
 <div><small>Best ask</small><strong id="ask"></strong></div></div>
 <div id="units"></div>
 <details><summary>Market identifiers</summary><div id="denoms"></div></details>
+<section id="sim" hidden aria-labelledby="sim-title">
+<h2 id="sim-title">Execution preview</h2>
+<div class="inputs">
+<label>Direction<select id="direction"><option value="sell">Sell TX into bids</option><option value="buy">Buy TX from asks</option></select></label>
+<label>Position size (TX)<input id="size" inputmode="decimal" value="1000" autocomplete="off" maxlength="25"></label>
+</div>
+<div id="estimate" role="status"></div>
+<small>Simulation only. Average price uses the filled portion. Estimates exclude fees, settlement rounding and trading restrictions. Orders can change before execution.</small>
+</section>
 <h1>Liquidity by price</h1>
 <p>Tap a sphere or row to inspect cumulative depth from the best price. Sphere area shows quantity at one price, with a minimum dot for small orders. Bars show cumulative quantity on a shared scale.</p>
 <div id="focus" aria-live="polite"></div>
@@ -35,5 +44,5 @@
 </div>
 <p>Source · TX DEX via StakeLens. Refresh reads the latest available snapshot, which may be cached for 20 seconds. Displayed orders can change or be cancelled. Depth excludes fees and trading restrictions. USTX is quoted in token units without a USD conversion.</p>
 </div>
-<script type="module" src="/tx.js"></script>
+<script type="module" src="/tx.js?v=depth1"></script>
 </body></html>
