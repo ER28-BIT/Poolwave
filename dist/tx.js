@@ -14,7 +14,7 @@ const status=$('status')
 let timer
 
 async function read(suffix=''){
-  const response=await fetch('/api/tx/books'+suffix,{cache:'no-store',signal:AbortSignal.timeout(50000)})
+  const response=await fetch('https://stakelens.onrender.com/tx/books'+suffix,{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(50000)})
   if(!response.ok)throw Error()
   return response.json()
 }
