@@ -1,0 +1,82 @@
+{
+  "version": "poolwave-x402-v1",
+  "mode": "devnet-preview",
+  "mainnet": false,
+  "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+  "asset": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+  "products": [
+    {
+      "id": "research",
+      "title": "Signed research",
+      "total": 50000,
+      "assets": [
+        "SOL",
+        "JitoSOL",
+        "JUP",
+        "BONK"
+      ],
+      "path": "/research/v1",
+      "note": "Check both venues against your exit cost limit. Includes a signed decision and receipt."
+    },
+    {
+      "id": "cnft",
+      "title": "Comparison + cNFT",
+      "total": 100000,
+      "assets": [
+        "SOL",
+        "JitoSOL"
+      ],
+      "path": "/assessment",
+      "note": "A signed comparison with a queued public devnet mint for the paying wallet. Requires a separate issuer and explicit consent."
+    },
+    {
+      "id": "depth",
+      "title": "Executable depth",
+      "total": 150000,
+      "assets": [
+        "SOL",
+        "JitoSOL",
+        "JUP",
+        "BONK"
+      ],
+      "path": "/research/v1",
+      "sizes": [
+        1000,
+        5000,
+        10000
+      ],
+      "note": "Three signed checks at $1,000, $5,000 and $10,000. Three separate 0.05 requests. Earlier purchases stand if a later one fails."
+    },
+    {
+      "id": "gap",
+      "title": "Execution discrepancy",
+      "total": 200000,
+      "assets": [
+        "SOL",
+        "JitoSOL",
+        "JUP",
+        "BONK"
+      ],
+      "path": "/research/v1/discrepancy",
+      "note": "Compare Raydium and Jupiter at 10%, 50% and 100% of the position with one signed report."
+    },
+    {
+      "id": "history",
+      "title": "Historical discrepancy",
+      "total": 500000,
+      "assets": [
+        "SOL",
+        "JitoSOL",
+        "JUP",
+        "BONK"
+      ],
+      "path": "/research/v1/history",
+      "synthetic": true,
+      "end": "2026-12-19T00:00:00.000Z",
+      "note": "Synthetic only. Seven simulated days ending Dec 19, 2026 at 00:00 UTC. Independent of map playback. One report, no subscription."
+    }
+  ],
+  "examples": "/requests.json",
+  "checker": "/check-research.mjs",
+  "usage": "Select the matching local StakeLens devnet service. Paths are relative to that service. No public checkout. Obtain separate buyer consent before any payment or mint."
+}

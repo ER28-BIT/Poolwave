@@ -1,0 +1,18 @@
+{
+  "SOL": {
+    "digest": "abbb25929913724d3a69e5cba59b09abb853202575a2fd278c1fd527a6a1d606",
+    "memo": "pJa-ch-wm0Fng4oHgA1GrA"
+  },
+  "JitoSOL": {
+    "digest": "3d0db5d73ab748b7ddae48d71eb18c3c53b24d7e640a7e8cff06cf67930f2bdc",
+    "memo": "09ddENO9SEafcNBjP-GyzA"
+  },
+  "JUP": {
+    "digest": "6ff11226fdf4219ebf75106ed440f6a75d9f5cf4d940b5007f92c4c0aee37062",
+    "memo": "5s1Sr49AYLzq3he19GoS-Q"
+  },
+  "BONK": {
+    "digest": "426c7fbcef9c916090c9a206b230436583a882fbc1054c06718d9d2a81c0852f",
+    "memo": "p6cWe4b8V9hkQjQcMXjEhg"
+  }
+}
