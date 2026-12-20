@@ -1,3 +1,4 @@
+import {validSample,summary} from './reliability.mjs'
 import {collect} from './commercial.mjs'
 import { DurableObject } from 'cloudflare:workers';
 
@@ -34,10 +35,11 @@ export default {
       data = JSON.parse(new TextDecoder().decode(body));
       if (data.v !== 'stakelens-discovery-v1' || !Number.isSafeInteger(data.at) ||
           Math.abs(Date.now()-data.at)>60000 ||
-          (data.op !== 'read' && !validUpdate(data, today))) return deny();
+          (data.op !== 'read' && !validUpdate(data, today) && !validSample(data,today))) return deny();
     } catch { return deny(); }
     const object = env.DISCOVERY.getByName('public-pilot-v1');
-    const result = data.op === 'read' ? await object.report() :
+    const result = data.op === 'reference' ? await object.observe(data.day,data.id,data.sample) :
+      data.op === 'read' ? await object.report() :
       await object.count(data.day, data.run, data.event, data.total);
     return Response.json(result,{headers:{'Cache-Control':'private, no-store'}});
   }
@@ -47,6 +49,7 @@ export class DiscoveryTotals extends DurableObject {
   constructor(ctx,env) {
     super(ctx,env);
     this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS observations(day INTEGER,id TEXT,sample TEXT,PRIMARY KEY(day,id)) WITHOUT ROWID');
     this.sql.exec(`CREATE TABLE IF NOT EXISTS interest(
       day INTEGER, panel TEXT, cohort TEXT, source TEXT, asset TEXT,
       product TEXT, stage TEXT, size INTEGER,
@@ -54,6 +57,14 @@ export class DiscoveryTotals extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS counts(
       day INTEGER,run TEXT,event TEXT,total INTEGER,
       PRIMARY KEY(day,run,event))`);
+  }
+
+  async observe(day,id,sample){
+    const today=Math.floor(Date.now()/dayMs)
+    if(!validSample({op:'reference',day,id,sample},today))throw Error('Invalid sample')
+    if(await this.ctx.storage.getAlarm()===null)await this.ctx.storage.setAlarm((today+1)*dayMs+60000)
+    this.sql.exec('INSERT OR IGNORE INTO observations VALUES (?,?,?)',day,id,JSON.stringify(sample))
+    return {ok:true}
   }
 
   async interest(m){
@@ -82,15 +93,17 @@ export class DiscoveryTotals extends DurableObject {
     const today = Math.floor(Date.now()/dayMs);
     const interest=this.sql.exec(`SELECT cohort,source,asset,product,stage,size,count(*) AS total
       FROM interest WHERE day BETWEEN ? AND ? GROUP BY cohort,source,asset,product,stage,size`,today-29,today).toArray()
-    return {today, interest, rows:this.sql.exec(`SELECT day,event,sum(total) AS total FROM counts
+    const reliability=summary(this.sql.exec('SELECT sample FROM observations WHERE day BETWEEN ? AND ?',today-29,today))
+    return {today, interest, reliability, rows:this.sql.exec(`SELECT day,event,sum(total) AS total FROM counts
       WHERE day BETWEEN ? AND ? GROUP BY day,event ORDER BY day,event`,today-29,today).toArray()};
   }
 
   async alarm() {
     const today = Math.floor(Date.now()/dayMs);
+    this.sql.exec('DELETE FROM observations WHERE day < ?',today-29);
     this.sql.exec('DELETE FROM interest WHERE day < ?',today-29);
     this.sql.exec('DELETE FROM counts WHERE day < ?',today-29);
-    if (this.sql.exec('SELECT 1 FROM counts UNION ALL SELECT 1 FROM interest LIMIT 1').toArray().length) {
+    if (this.sql.exec('SELECT 1 FROM counts UNION ALL SELECT 1 FROM interest UNION ALL SELECT 1 FROM observations LIMIT 1').toArray().length) {
       await this.ctx.storage.setAlarm((today+1)*dayMs+60000);
     }
   }
