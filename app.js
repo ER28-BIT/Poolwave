@@ -1,3 +1,4 @@
+import {activityStats,rank} from './activity.mjs'
 import {markets,matching,pageFor} from './pairs.mjs'
 import {txMap} from './tx-map.js'
 import {reports} from './reports.js'
@@ -26,6 +27,25 @@ const params=new URLSearchParams(location.search)
 const isTX=params.get('token')==='TX'||params.get('network')==='tx'
 let symbol=Object.hasOwn(tokens,params.get('token'))?params.get('token'):'SOL'
 const market=!isTX&&markets.includes(params.get('pair'))?params.get('pair'):null
+let activity=!isTX&&params.get('mode')==='activity',lastFrame
+const defaultLegend=$('legend').innerHTML
+function setMode(value){
+ activity=value
+ $('activityMode').setAttribute('aria-pressed',String(activity))
+ $('liquidityMode').setAttribute('aria-pressed',String(!activity))
+ $('legend').innerHTML=activity?'<span>Size · 5m swaps</span><span>Glow · turnover</span>':defaultLegend
+ const url=new URL(location.href)
+ if(activity)url.searchParams.set('mode','activity')
+ else url.searchParams.delete('mode')
+ if(location.protocol!=='file:'&&location.href!==url.href)history.replaceState(null,'',url)
+ if(lastFrame)render(lastFrame,live)
+}
+if(!isTX){
+ $('modes').hidden=false
+ $('liquidityMode').onclick=()=>setMode(false)
+ $('activityMode').onclick=()=>setMode(true)
+ setMode(activity)
+}
 let all=[],page=0
 if(market){
  symbol=market.split('-')[0]
@@ -37,7 +57,7 @@ if(market){
 }
 $('pairs').hidden=isTX
 $('pairs').onclick=()=>{
- modal('Solana pairs','<p>Compare pools by reserve size and recent activity. Prices are in USD for the first asset.</p><div class="choices">'+markets.map(m=>'<a href="/?token='+m.split('-')[0]+'&pair='+m+'">'+m.replace('-',' / ')+' ↗</a>').join('')+'</div>')
+ modal('Solana pairs','<p>Compare pools by reserve size and recent activity. Prices are in USD for the first asset.</p><div class="choices">'+markets.map(m=>'<a href="/?token='+m.split('-')[0]+'&pair='+m+(activity?'&mode=activity':'')+'">'+m.replace('-',' / ')+' ↗</a>').join('')+'</div>')
 }
 $('banana').onclick=()=>{
  const mint=tokens[symbol]
@@ -55,12 +75,13 @@ const compact=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD',notat
 const price=v=>'$'+Number(v).toLocaleString('en-US',{maximumSignificantDigits:6,minimumFractionDigits:2})
 const names={orca:'Orca',raydium:'Raydium','raydium-clmm':'Raydium CLMM',meteora:'Meteora','meteora-dlmm':'Meteora DLMM',pumpswap:'PumpSwap'}
 function parse(rows){
- return rows.map(({attributes:a,relationships:r})=>{
+ return rank(rows.map(({attributes:a,relationships:r})=>{
   const dex=r.dex.data.id,base=r.base_token.data.id==='solana_'+tokens[symbol]
   if(!base&&r.quote_token.data.id!=='solana_'+tokens[symbol])return null
-  const m=a.transactions.m5
-  return {assets:[r.base_token.data.id,r.quote_token.data.id],id:a.address,name:a.name,dex:names[dex]||dex,base,price:Number((base?a.base_token_price_usd:a.quote_token_price_usd)??a.token_price_usd),liq:Number(a.reserve_in_usd),vol:Number(a.volume_usd.h24),buys:m.buys,sells:m.sells,swaps:m.buys+m.sells,delta:base?a.price_change_percentage?.h24:null}
- }).filter(p=>p&&p.liq>0&&p.price>0&&Number.isFinite(p.vol)&&/^[A-Za-z0-9]+$/.test(p.id)).sort((a,b)=>b.vol-a.vol)
+  const m=a.transactions?.m5
+  if(!m||!activityStats(m))return null
+  return {assets:[r.base_token.data.id,r.quote_token.data.id],id:a.address,name:a.name,dex:names[dex]||dex,base,activity,price:Number((base?a.base_token_price_usd:a.quote_token_price_usd)??a.token_price_usd),liq:Number(a.reserve_in_usd),vol:Number(a.volume_usd?.h24),missingVolume:a.volume_usd?.h24==null,buys:m.buys,sells:m.sells,swaps:m.buys+m.sells,delta:base?a.price_change_percentage?.h24:null}
+ }).filter(p=>p&&p.liq>0&&p.price>0&&Number.isFinite(p.vol)&&/^[A-Za-z0-9]+$/.test(p.id)),activity)
 }
 async function request(url){
  const response=await fetch(window.localAssets?.[url]??url,{signal:AbortSignal.timeout(11000)})
@@ -160,6 +181,13 @@ function select(i){
  $('prev').disabled=$('next').disabled=pools.length<2
  $('compare').disabled=(market?all:pools).length<2
  $('banana').hidden=!market||replay
+ $('pulseInfo').hidden=!activity
+ if(activity){
+  const stats=activityStats(p)
+  $('pulseCount').textContent=p.swaps.toLocaleString()+' swaps · 5 min'
+  $('pulseMix').textContent=stats.buyShare===null?'No swaps in this window':Math.round(stats.buyShare*100)+'% buys · '+p.name.split(' / ')[0]
+  $('pulseRatio').textContent=p.missingVolume||stats.turnover===null?'Turnover unavailable':stats.turnover.toFixed(2)+'× turnover · 24h volume / reserves'
+ }
  if(market){
   const url=new URL(location.href)
   url.searchParams.set('pool',p.id)
@@ -195,13 +223,14 @@ $('later').onclick=()=>turnPage(1)
 function render(data,isLive){
  const parsed=parse(data.data)
  if(!parsed.length)throw Error('No priced pools')
+ lastFrame=data
  const id=pinned||pools[active]?.id
  if(market){
   all=parsed
   page=pageFor(all,id)
   $('marketNav').hidden=false
   $('marketStats').textContent=all.length+(all.length===1?' pool · ':' pools · ')+compact(all.reduce((n,p)=>n+p.liq,0))+' reserves'
-  $('coverage').textContent=(data.reused?'Recent tab data · refresh for live. ':'')+(data.partial?'Partial · one feed unavailable. ':'')+'First-page results plus shared pool, ranked by 24h volume. Size is relative to this page.'
+  $('coverage').textContent=(data.reused?'Recent tab data · refresh for live. ':'')+(data.partial?'Partial · one feed unavailable. ':'')+(activity?'Ranked by 5m swaps. ':'Ranked by 24h volume. ')+'First-page results and shared pool. Sizes relative to this page.'
  }
  pools=parsed.slice(page*5,page*5+5)
  const requested=parsed.find(p=>p.id===pinned)
@@ -248,7 +277,7 @@ async function refresh(reset=false){
  const turn=++epoch,key=symbol
  loading=true
  if(reset){
-  stop();replay=false;$('fresh').disabled=false;$('isolate').hidden=true
+  lastFrame=null;stop();replay=false;$('fresh').disabled=false;$('isolate').hidden=true
   document.body.classList.remove('replaying')
   track(null,false);pools=[];$('details').hidden=true;show([],0,select,compact)
   $('snap').disabled=true;$('symbol').textContent=market?market.replace('-',' / '):key
@@ -314,14 +343,14 @@ $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').close()}
 $('choose').onclick=()=>{
  modal('Select an asset',Object.entries({...tokens,TX:'TX DEX / USTX'}).map(([k,id])=>'<button class="pick" data-token="'+k+'"><span class="coin">'+coin(k)+'</span>'+k+'<small>'+(k==='TX'?id:id.slice(0,5)+'…'+id.slice(-5))+'</small></button>').join(''))
  document.querySelectorAll('.pick').forEach(el=>el.onclick=()=>{
-  if(market||isTX||el.dataset.token==='TX'){location.assign('/?token='+el.dataset.token);return}
+  if(market||isTX||el.dataset.token==='TX'){location.assign('/?token='+el.dataset.token+(activity&&el.dataset.token!=='TX'?'&mode=activity':''));return}
   symbol=el.dataset.token;pinned=null;$('warning').hidden=true;params.delete('pool');$('modal').close()
-  if(location.protocol!=='file:')window.history.replaceState(null,'','?token='+symbol);refresh(true)
+  if(location.protocol!=='file:')window.history.replaceState(null,'','?token='+symbol+(activity?'&mode=activity':''));refresh(true)
  })
 }
 $('guide').onclick=()=>modal('Reading the pool map',`
 <p>Choose a Solana token and tap a sphere to inspect a pool. Drag horizontally to rotate the view.</p>
-<p><b>Size</b> reflects reported USD liquidity on a cube-root scale, with a minimum radius for visibility. The map shows up to five pools ranked by 24-hour volume from the first results page. Opening a shared link reserves a spot for that pool. Colors distinguish pools.</p>
+<p><b>Activity</b> ranks and sizes spheres by five-minute swaps. The ring shows buys in teal and sells in pink for the first token in the pool. Glow increases with 24-hour volume divided by current reserves, up to 10×. Turnover measures trading intensity, not returns or wallet counts.</p><p><b>Liquidity mode size</b> reflects reported USD liquidity on a cube-root scale, with a minimum radius for visibility. The map shows up to five pools ranked by 24-hour volume from the first results page. Opening a shared link reserves a spot for that pool. Colors distinguish pools.</p>
 <p>Curves connect the selected pool to pools with a shared asset. Brighter links share both assets. Teal trails move inward when reported USD liquidity rises, pink outward when it falls. Prices can move these totals without any transfers.</p><p>Replay keeps the last 60 successful readings per asset in this tab. Playback steps through observations, regardless of elapsed time. Latest resumes updates.</p><p>Drag to rotate. Hover, focus or tap a sphere to preview its activity. Compare two pools from one snapshot. A bright ring marks a newly sampled base-token trade from the last minute, inward for buys and outward for sells. Samples refresh every 20 seconds for the selected live pool.</p><p><b>Pulse speed</b> increases with swaps in the last five minutes. Green particles spiral inward for buys and pink particles spiral outward for sells. Their proportions reflect aggregate counts. Buys and sells refer to the first token in each pair. Price and hourly closes refer to your selected token. The 24h change appears for base tokens.</p>
 <p>CoinGecko’s public GeckoTerminal feed refreshes every minute. Saved views show the original retrieval time in UTC. Use Snapshot to save a still or share the live pool link.</p>`)
 function snapshot(){
@@ -343,7 +372,7 @@ function snapshot(){
  text('Data by CoinGecko / GeckoTerminal',55,615,20,'#a7b1ca')
  const selected=new Image()
  const source='sphere'+active+'.webp'
- const link=new URL(location.href);link.search='';link.searchParams.set('token',symbol);link.searchParams.set('pool',p.id);if(market)link.searchParams.set('pair',market)
+ const link=new URL(location.href);link.search='';link.searchParams.set('token',symbol);link.searchParams.set('pool',p.id);if(market)link.searchParams.set('pair',market);if(activity)link.searchParams.set('mode','activity')
  const tone=colors[active],name='Poolwave-'+symbol+'-'+Date.parse(at)+'.png'
  selected.onload=()=>{
   const glow=c.createRadialGradient(910,330,130,910,330,300)

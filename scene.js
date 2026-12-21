@@ -1,3 +1,4 @@
+import {activityStats} from './activity.mjs'
 import {WebGLRenderer, Scene, OrthographicCamera, Mesh, SphereGeometry, MeshMatcapMaterial, TextureLoader, SRGBColorSpace} from 'three'
 const $=id=>document.getElementById(id)
 export const colors=['#5fffe0','#b68aff','#ffac5c','#62bcff','#ff7bb6']
@@ -40,7 +41,7 @@ function resize(){
 const positions=[[0,0],[-.252,-.21],[.258,.21],[.219,-.287],[-.249,.241]]
 function layout(){
  const mobile=W<=760, base=Math.min(width*(mobile?.13:.106),H*(mobile?.106:.146))*zoom
- const max=Math.max(...nodes.map(n=>n.pool.liq),1)
+ const max=Math.max(...nodes.map(n=>n.pool.activity?n.pool.swaps:n.pool.liq),1)
  for(const [i,n] of nodes.entries()){
   let [dx,dy]=positions[i]
   if(mobile){dx*=1.24;dy*=.91}
@@ -49,7 +50,7 @@ function layout(){
   n.z=depth*Math.cos(angle)-dx*Math.sin(angle)
   n.x=midX+turn*width*zoom
   n.y=midY+dy*H*zoom+Math.sin(clock*.47+i*2)*4
-  n.r=base*(.19+.81*Math.cbrt(n.pool.liq/max))*(1+n.z*.38)
+  n.r=base*(.19+.81*Math.cbrt((n.pool.activity?n.pool.swaps:n.pool.liq)/max))*(1+n.z*.38)
   if(i===1&&!mobile)n.y=Math.max(n.y,$("token").offsetTop+$("token").offsetHeight+n.r+20)
   if(focusMix&&i===active){
    n.x+=(midX-n.x)*focusMix;n.y+=(H*.47-n.y)*focusMix;n.z+=(.25-n.z)*focusMix
@@ -136,9 +137,18 @@ function frame(now){
     ctx.restore()
    }
   }
+  if(pool.activity){
+   const start=-Math.PI/2,end=start+2*Math.PI
+   ctx.save()
+   ctx.lineWidth=3
+   ctx.beginPath();ctx.arc(x,y,r+3,start,end);ctx.strokeStyle=pool.swaps?'#ff78b1':'#73809c';ctx.stroke()
+   if(pool.buys){ctx.beginPath();ctx.arc(x,y,r+3,start,start+2*Math.PI*pool.buys/pool.swaps);ctx.strokeStyle='#63ffdb';ctx.stroke()}
+   ctx.restore()
+  }
   const glow=ctx.createRadialGradient(x,y,r*.45,x,y,r*2.2)
+  if(pool.activity)ctx.globalAlpha=.2+.8*pool.intensity
   glow.addColorStop(0,colors[i]+'61');glow.addColorStop(.38,colors[i]+'22');glow.addColorStop(1,colors[i]+'00')
-  ctx.fillStyle=glow;ctx.fillRect(x-r*2.2,y-r*2.2,r*4.4,r*4.4)
+  ctx.fillStyle=glow;ctx.fillRect(x-r*2.2,y-r*2.2,r*4.4,r*4.4);ctx.globalAlpha=1
   // Each orbit is a compressed view of five-minute activity.
   if(pool.swaps){
    const count=Math.ceil(10*Math.log2(pool.swaps+1))
@@ -186,10 +196,11 @@ export function show(pools,index,select,format){
  const focused=document.activeElement?.dataset.pool
  $('labels').replaceChildren()
  nodes=pools.map((pool,i)=>{
+  if(pool.activity)pool.intensity=activityStats(pool).brightness
   const el=document.createElement('button');el.className='node';el.style.setProperty('--tone',colors[i])
   el.setAttribute('aria-pressed',String(i===index))
   const tag=document.createElement('span');tag.className='tag';tag.textContent=pool.name
-  const value=document.createElement('small');value.textContent=pool.dex+' · '+format(pool.liq)
+  const value=document.createElement('small');value.textContent=pool.dex+' · '+(pool.activity?pool.swaps.toLocaleString()+' swaps':format(pool.liq))
   tag.append(value);el.append(tag);$('labels').append(el)
   el.dataset.pool=pool.id
   const preview=document.createElement('small')
