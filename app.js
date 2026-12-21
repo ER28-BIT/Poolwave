@@ -1,3 +1,4 @@
+import {markets,matching,pageFor} from './pairs.mjs'
 import {txMap} from './tx-map.js'
 import {reports} from './reports.js'
 import {record,changes} from './timeline.mjs'
@@ -24,6 +25,28 @@ const api='https://api.geckoterminal.com/api/v2/networks/solana/'
 const params=new URLSearchParams(location.search)
 const isTX=params.get('token')==='TX'||params.get('network')==='tx'
 let symbol=Object.hasOwn(tokens,params.get('token'))?params.get('token'):'SOL'
+const market=!isTX&&markets.includes(params.get('pair'))?params.get('pair'):null
+let all=[],page=0
+if(market){
+ symbol=market.split('-')[0]
+ const url=new URL(location.href)
+ url.searchParams.set('token',symbol)
+ history.replaceState(null,'',url)
+ document.title=market.replace('-',' / ')+' · Poolwave'
+ document.body.classList.add('paired')
+}
+$('pairs').hidden=isTX
+$('pairs').onclick=()=>{
+ modal('Solana pairs','<p>Compare pools by reserve size and recent activity. Prices are in USD for the first asset.</p><div class="choices">'+markets.map(m=>'<a href="/?token='+m.split('-')[0]+'&pair='+m+'">'+m.replace('-',' / ')+' ↗</a>').join('')+'</div>')
+}
+$('banana').onclick=()=>{
+ const mint=tokens[symbol]
+ modal('Explore in Banana Pro','<p>Search for '+(symbol==='SOL'?'wrapped SOL':symbol)+' on Solana using this mint. The terminal may show a different pool or route.</p><code style="overflow-wrap:anywhere">'+mint+'</code><p><button id="copyMint">Copy mint</button> <a href="https://pro.bananagun.io/" target="_blank" rel="noopener noreferrer">Open Banana Pro ↗</a></p><small>External terminal. No order, wallet or position is sent. Pool activity comes from GeckoTerminal.</small>')
+ $('copyMint').onclick=async e=>{
+  const btn=e.currentTarget
+  try{await navigator.clipboard.writeText(mint);btn.textContent='Mint copied'}catch{prompt('Copy Solana mint',mint)}
+ }
+}
 let pools=[],active=0,at,live=false,epoch=0,loading=false,historyTimer
 let pinned=params.get('pool')
 if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pinned||''))pinned=null
@@ -72,7 +95,7 @@ function plot(list,p){
  c.fillStyle=color;c.beginPath();c.arc(...points.at(-1),6,0,7);c.fill()
 }
 const track=tradeFeed(request,api,flash,$('trade'))
-$('compare').onclick=()=>compare(pools,active,symbol,$('fresh').textContent,compact,price,modal)
+$('compare').onclick=()=>compare(market?all:pools,market?page*5+active:active,symbol,$('fresh').textContent,compact,price,modal)
 const sessions=new Map()
 let replay=false,interval,baseline
 function frames(){
@@ -124,7 +147,7 @@ function select(i){
  $('focus').style.setProperty('--tone',colors[i]);$('pair').textContent=p.name
  $('dex').textContent=p.dex;$('dex').insertAdjacentHTML('beforeend',icon('link'))
  $('dex').href='https://www.geckoterminal.com/solana/pools/'+p.id
- $('source').href=api+'tokens/'+tokens[symbol]+'/pools?page=1'
+ $('source').href=market?api+'pools/'+p.id:api+'tokens/'+tokens[symbol]+'/pools?page=1'
  $('source').innerHTML='Data by CoinGecko · GeckoTerminal '+icon('link')
  $('liq').textContent=compact(p.liq);$('vol').textContent=compact(p.vol)
  for(const k of ['liq','vol'])$(k).title=price(p[k])
@@ -135,7 +158,16 @@ function select(i){
  $('price').textContent=price(p.price);change($('change'),p.delta)
  $('price').title='Selected token price in this pool'
  $('prev').disabled=$('next').disabled=pools.length<2
- $('compare').disabled=pools.length<2
+ $('compare').disabled=(market?all:pools).length<2
+ $('banana').hidden=!market||replay
+ if(market){
+  const url=new URL(location.href)
+  url.searchParams.set('pool',p.id)
+  history.replaceState(null,'',url)
+  $('range').textContent=(page*5+1)+'–'+(page*5+pools.length)+' of '+all.length
+  $('earlier').disabled=page===0
+  $('later').disabled=(page+1)*5>=all.length
+ }
  track(p,live)
  show(pools,i,choosePool,compact)
  const key=symbol+p.id, prior=candles.get(key)
@@ -151,18 +183,34 @@ function select(i){
   }catch{ /* The pool response already provides five-minute activity. */ }
  },450)
 }
+function turnPage(step){
+ const next=page+step
+ if(next<0||next*5>=all.length)return
+ page=next;pinned=null;pools=all.slice(page*5,page*5+5)
+ $('warning').hidden=true
+ select(0)
+}
+$('earlier').onclick=()=>turnPage(-1)
+$('later').onclick=()=>turnPage(1)
 function render(data,isLive){
  const parsed=parse(data.data)
  if(!parsed.length)throw Error('No priced pools')
  const id=pinned||pools[active]?.id
- pools=parsed.slice(0,5)
+ if(market){
+  all=parsed
+  page=pageFor(all,id)
+  $('marketNav').hidden=false
+  $('marketStats').textContent=all.length+(all.length===1?' pool · ':' pools · ')+compact(all.reduce((n,p)=>n+p.liq,0))+' reserves'
+  $('coverage').textContent=(data.reused?'Recent tab data · refresh for live. ':'')+(data.partial?'Partial · one feed unavailable. ':'')+'First-page results plus shared pool, ranked by 24h volume. Size is relative to this page.'
+ }
+ pools=parsed.slice(page*5,page*5+5)
  const requested=parsed.find(p=>p.id===pinned)
  if(requested&&!pools.includes(requested))pools[4]=requested
  $('warning').hidden=!pinned||!!requested
  if(isLive)record(frames(),data)
  const n=frames().length,idx=replay?Number($('seek').value):n-1
  const prior=frames()[idx-1]
- changes(pools,prior&&frames()[idx]===data?parse(prior.data):[])
+ changes(market?all:pools,prior&&frames()[idx]===data?parse(prior.data):[])
  baseline=prior?prior.at.slice(11,19)+' UTC':''
  $('seek').max=Math.max(0,n-1)
  $('seek').value=Math.max(0,idx)
@@ -179,6 +227,22 @@ function render(data,isLive){
  $('snap').disabled=false
  select(Math.max(0,pools.findIndex(p=>p.id===id)))
 }
+async function poolFeed(k,reset){
+ const url=api+'tokens/'+tokens[k]+'/pools?page=1'
+ const id='pw.feed.v1.'+tokens[k]
+ if(market&&reset){
+  try{
+   const entry=JSON.parse(sessionStorage.getItem(id))
+   const age=Date.now()-entry.time
+   if(age>=0&&age<45000&&Array.isArray(entry.data))return {...entry,reused:true}
+  }catch{}
+ }
+ const {data}=await request(url)
+ if(!Array.isArray(data))throw Error('Invalid feed')
+ const entry={data,time:Date.now()}
+ try{sessionStorage.setItem(id,JSON.stringify(entry))}catch{}
+ return entry
+}
 async function refresh(reset=false){
  if(!reset&&(loading||replay))return
  const turn=++epoch,key=symbol
@@ -187,32 +251,51 @@ async function refresh(reset=false){
   stop();replay=false;$('fresh').disabled=false;$('isolate').hidden=true
   document.body.classList.remove('replaying')
   track(null,false);pools=[];$('details').hidden=true;show([],0,select,compact)
-  $('snap').disabled=true;$('symbol').textContent=key
+  $('snap').disabled=true;$('symbol').textContent=market?market.replace('-',' / '):key
   $('coin').innerHTML=coin(key);$('price').textContent=$('change').textContent=''
   $('fresh').textContent='Fetching pools…';$('fresh').classList.remove('live')
-  try{
-   const local=cached.get(key)||await request('data/'+key+'.json')
-   if(turn===epoch)render(local,false)
-  }catch{}
+  if(!market){
+   try{
+    const local=cached.get(key)||await request('data/'+key+'.json')
+    if(turn===epoch)render(local,false)
+   }catch{}
+  }
  }
  if(turn!==epoch)return
  try{
-  const res=await request(api+'tokens/'+tokens[key]+'/pools?page=1')
+  const feeds=await Promise.allSettled((market?market.split('-'):[key]).map(k=>poolFeed(k,reset)))
+  const available=feeds.filter(x=>Array.isArray(x.value?.data)).map(x=>x.value.data)
+  if(turn!==epoch)return
+  const limited=feeds.some(x=>x.reason?.message==='429')
+  if(!available.length){
+   if(market&&limited&&!pools.length&&!replay){
+    $('fresh').textContent='Rate limited · Try again in a minute'
+    return
+   }
+   throw Error('No feeds')
+  }
+  const reused=feeds.some(x=>x.value?.reused)
+  const observed=Math.min(...feeds.filter(x=>x.value).map(x=>x.value.time))
+  const res={data:market?matching(available,market,tokens):available[0]}
   if(turn!==epoch)return
   const wanted=pinned
   if(wanted&&!res.data.some(row=>row.attributes.address===wanted)){
    try{
     const one=await request(api+'pools/'+wanted)
-    if(one.data?.attributes?.address===wanted&&wanted===pinned)res.data.push(one.data)
+    if(one.data?.attributes?.address===wanted&&wanted===pinned&&(!market||matching([[one.data]],market,tokens).length))res.data.push(one.data)
    }catch{}
   }
   if(turn!==epoch)return
-  const data={at:new Date().toISOString(),data:res.data}
+  if(market&&!res.data.length&&!pools.length&&!replay){
+   $('fresh').textContent='No matching pools · Retry'
+   return
+  }
+  const data={at:new Date(observed).toISOString(),data:res.data,partial:available.length<feeds.length,reused}
   if(replay)return
-  render(data,true);cached.set(key,data)
+  render(data,!reused);cached.set(key,data)
  }catch{
   if(turn===epoch&&!replay){
-   track(null,false);live=false;$('fresh').classList.remove('live')
+   track(null,false);live=false;$('banana').hidden=true;$('fresh').classList.remove('live')
    $('fresh').textContent=pools.length?'Saved · '+stamp():'Unavailable · Retry'
   }
  }finally{if(turn===epoch)loading=false}
@@ -229,7 +312,7 @@ $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').close()}
 $('choose').onclick=()=>{
  modal('Select an asset',Object.entries({...tokens,TX:'TX DEX / USTX'}).map(([k,id])=>'<button class="pick" data-token="'+k+'"><span class="coin">'+coin(k)+'</span>'+k+'<small>'+(k==='TX'?id:id.slice(0,5)+'…'+id.slice(-5))+'</small></button>').join(''))
  document.querySelectorAll('.pick').forEach(el=>el.onclick=()=>{
-  if(isTX||el.dataset.token==='TX'){location.assign('/?token='+el.dataset.token);return}
+  if(market||isTX||el.dataset.token==='TX'){location.assign('/?token='+el.dataset.token);return}
   symbol=el.dataset.token;pinned=null;$('warning').hidden=true;params.delete('pool');$('modal').close()
   if(location.protocol!=='file:')window.history.replaceState(null,'','?token='+symbol);refresh(true)
  })
@@ -258,7 +341,7 @@ function snapshot(){
  text('Data by CoinGecko / GeckoTerminal',55,615,20,'#a7b1ca')
  const selected=new Image()
  const source='sphere'+active+'.webp'
- const link=new URL(location.href);link.search='';link.searchParams.set('token',symbol);link.searchParams.set('pool',p.id)
+ const link=new URL(location.href);link.search='';link.searchParams.set('token',symbol);link.searchParams.set('pool',p.id);if(market)link.searchParams.set('pair',market)
  const tone=colors[active],name='Poolwave-'+symbol+'-'+Date.parse(at)+'.png'
  selected.onload=()=>{
   const glow=c.createRadialGradient(910,330,130,910,330,300)
