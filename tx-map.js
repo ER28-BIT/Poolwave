@@ -1,3 +1,4 @@
+import {balance,observation,update,compare,report} from './dist/tx-research.mjs'
 import {allocation} from './tx-fill.mjs'
 import {pair,spheres,fresh} from './dist/tx-market.mjs'
 import {directBook} from './dist/tx-direct.mjs'
@@ -22,6 +23,16 @@ export function txMap(modal){
  <small>Teal ring · full level used. Violet dashes · partial. Dim · unused. Visible orders only, excluding fees and trading restrictions.</small>
  <div class="switch"><button id="save">Save comparison</button><button id="clear">Clear</button></div>
  <small id="past" role="status"></small></section>
+ <details id="research"><summary>Depth history &amp; research</summary>
+ <small>Visible TX within 1% of the best price on this side. Samples every 15 minutes while open. Stored locally for 31 days. Gaps stay blank.</small>
+ <div id="trend"></div><button id="erase">Clear history</button>
+ <button id="exportTX">Export JSON</button>
+ <small>Includes the simulated size. Unsigned and for local evaluation.</small><a href="/tx-research.md" target="_blank" rel="noopener">Agent guide ↗</a></details>
+ <details id="wallet"><summary>Simulate my TX balance</summary>
+ <small>Read only. Sends the public address to rest.mainnet-1.tx.org. No signatures. Private size stays out of links and saved comparisons. Spendable TX can exceed tradable TX.</small>
+ <input id="accountTX" aria-label="Public TX address" placeholder="core1…" autocomplete="off" spellcheck="false">
+ <button id="lookup">Use address</button> <button id="keplr">Use Keplr</button>
+ <button id="resetTX">Reset size</button><small id="feedback" role="status"></small></details>
  <div id="chosen"></div>
  <div class="switch"><button id="backPage">‹ Prev</button><span id="pages"></span><button id="morePage">More ›</button></div>
  <small id="explain">Each sphere is a price level. Tap one to see depth or simulate a position.</small>`
@@ -33,6 +44,62 @@ export function txMap(modal){
  document.querySelector('main').append(panel)
  if(simulate(initial||'','sell',[]))$('txSize').value=initial
  if(!query.has('side')&&past.length)sell=past[0].sell===true
+ let privateSize=false
+ const storage='pw.tx.depth.v1'
+ let samples=[[],[]]
+ function capture(next){
+  try{
+   const raw=JSON.parse(localStorage.getItem(storage)||'[[],[]]')
+   samples=[true,false].map((bid,i)=>update(Array.isArray(raw?.[i])?raw[i]:[],observation(next,bid)))
+   localStorage.setItem(storage,JSON.stringify(samples))
+  }catch{$('trend').textContent='History storage unavailable';samples=null}
+ }
+ $('erase').onclick=()=>{
+  try{localStorage.removeItem(storage);samples=[[],[]];estimate()}catch{$('trend').textContent='Storage unavailable'}
+ }
+ function historyView(live,r,input){
+  const current=live?observation(book,sell):null,rows=samples?.[sell?0:1]||[]
+  if(samples)$('trend').textContent=current?'Now  '+quantity(BigInt(current.depth))+' TX · '+rows.length+' samples\n'+
+   [24,168,720].map((h,i)=>{
+    const match=compare(rows,current,h),delta=BigInt(match?.delta||0)
+    return ['24h','7d','30d'][i]+'  '+(match?(delta<0n?'−':'+')+quantity(delta<0n?-delta:delta)+' TX':'—')
+   }).join('\n'):'Waiting for a fresh, nonempty, complete side.'
+  $('exportTX').disabled=!r||privateSize||!trading
+  $('exportTX').onclick=()=>{
+   if(!fresh(book)||privateSize||!trading)return estimate()
+   const data=report(book,sell,input,rows)
+   const a=document.createElement('a')
+   a.download='poolwave-TX-'+Date.now()+'.json'
+   a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+  }
+ }
+ let seq=0
+ async function lookup(wallet){
+  const id=++seq
+  $('feedback').textContent='Reading spendable TX…'
+  try{
+   let addr=$('accountTX').value.trim()
+   if(wallet){
+    if(!window.keplr){$('feedback').textContent='Keplr unavailable. Paste a public TX address.';return}
+    await window.keplr.enable('coreum-mainnet-1')
+    addr=(await window.keplr.getKey('coreum-mainnet-1')).bech32Address
+   }
+   const amount=await balance(addr)
+   if(id!==seq)return
+   privateSize=true;trading=true;sell=true;page=0
+   $('accountTX').value='';$('txSize').value=amount
+   $('feedback').textContent='Balance snapshot loaded. Reset or choose a preset to share or export again.'
+   draw()
+   $('txSize').scrollIntoView({block:'center'})
+  }catch{if(id===seq)$('feedback').textContent='Unable to read spendable TX. Check address, funds and network.'}
+ }
+ $('lookup').onclick=()=>lookup(false)
+ $('keplr').onclick=()=>lookup(true)
+ function release(){
+  seq++;privateSize=false;$('feedback').textContent='';$('accountTX').value=''
+ }
+ $('resetTX').onclick=()=>{release();$('txSize').value='1000';estimate()}
  $('symbol').textContent='TX';$('coin').textContent='T'
  $('legend').textContent='Sphere size · TX at each price'
  $('space').setAttribute('aria-label','TX order book sphere map')
@@ -50,7 +117,8 @@ export function txMap(modal){
   const input=$('txSize').value.trim(),size=simulate(input,'sell',[])?.remaining
   const r=live&&size?simulate(input,sell?'sell':'buy',side().levels):null
   const params=new URLSearchParams({side:sell?'bid':'ask'})
-  if(size)params.set('size',input)
+  historyView(live,r,input)
+  if(size&&!privateSize)params.set('size',input)
   $('depth').href='/tx?view=table&market=TX-USTX&'+params
   const url='/?token=TX&'+params+(trading?'&view=simulate':'')
   if(location.search!==url.slice(1))history.replaceState(null,'',url)
@@ -77,11 +145,11 @@ export function txMap(modal){
   })
   const prev=past.find(x=>x.sell===sell&&x.size===input)
   $('clear').disabled=!past.length
-  $('save').disabled=!r?.filled||!!r.remaining||prev?.at===side().at
+  $('save').disabled=privateSize||!r?.filled||!!r.remaining||prev?.at===side().at
   $('past').textContent=prev?'Saved '+prev.at.slice(0,16).replace('T',' ')+' UTC · '+prev.total+' USTX'+
    (r&&!r.remaining?' · Change '+(Number(r.total)-Number(prev.total)).toFixed(6)+' USTX':''):'Save a fully filled estimate on this device to compare later.'
   $('save').onclick=()=>{
-   if(!fresh(book)||!r?.filled||r.remaining)return estimate()
+   if(privateSize||!fresh(book)||!r?.filled||r.remaining)return estimate()
    const next=[{sell,size:input,total:r.total,at:side().at},...past].slice(0,20)
    try{localStorage.setItem(key,JSON.stringify(next));past=next;estimate()}catch{$('past').textContent='Storage unavailable'}
   }
@@ -89,7 +157,7 @@ export function txMap(modal){
  $('clear').onclick=()=>{try{localStorage.removeItem(key);past=[];estimate()}catch{$('past').textContent='Storage unavailable'}}
  $('simulate').onclick=()=>{trading=true;estimate()}
  $('explore').onclick=()=>{trading=false;estimate()}
- for(const btn of $('presets').children)btn.onclick=()=>{$('txSize').value=btn.dataset.q;page=0;draw()}
+ for(const btn of $('presets').children)btn.onclick=()=>{release();$('txSize').value=btn.dataset.q;page=0;draw()}
  function draw(i=0){
   const rows=side().levels
   const pages=Math.max(1,Math.ceil(rows.length/5))
@@ -122,7 +190,7 @@ export function txMap(modal){
   try{
    const next=await directBook(pair)
    if(!fresh(next))throw Error()
-   book=next
+   book=next;capture(next)
   }catch{notice=' · Refresh failed'}
   finally{busy=false;draw(index)}
  }
