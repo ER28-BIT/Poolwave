@@ -105,7 +105,7 @@ function trails(n){
 let isolated=false,focusMix=0
 function isolate(on){
  isolated=on
- $('isolate').textContent=on?'Show all':'Focus pool'
+ $('isolate').textContent=on?'Show all':nodes[active]?.pool.hint?'Focus level':'Focus pool'
  $('isolate').setAttribute('aria-pressed',String(on))
  for(const [i,n] of nodes.entries())n.el.hidden=on&&i!==active
 }
@@ -194,12 +194,12 @@ export function show(pools,index,select,format){
   el.dataset.pool=pool.id
   const preview=document.createElement('small')
   preview.className='preview'
-  preview.textContent=pool.swaps+' swaps · 5m · '+pool.buys+' buys / '+pool.sells+' sells'
+  preview.textContent=pool.hint||pool.swaps+' swaps · 5m · '+pool.buys+' buys / '+pool.sells+' sells'
   tag.append(preview)
   if(i===index){
    const detail=document.createElement('small')
    detail.className='deep'
-   detail.textContent=preview.textContent+' · '+format(pool.vol)+' volume (24h)'
+   detail.textContent=pool.hint||preview.textContent+' · '+format(pool.vol)+' volume (24h)'
    tag.append(detail)
   }
   el.onclick=e=>{

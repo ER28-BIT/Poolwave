@@ -10,24 +10,9 @@ const market=new URL(location.href).searchParams.get('market')
 const name=p=>p.featured?'TX-USTX':p.id
 const short=s=>s.length>20?s.slice(0,10)+'…'+s.slice(-6):s
 const label=p=>(p.baseUnit||short(p.base))+' / '+(p.quoteUnit||short(p.quote))
-const link=value=>'/tx?market='+encodeURIComponent(value)
+const link=value=>'/tx?view=table&market='+encodeURIComponent(value)
 const status=$('status')
 let timer
-
-async function read(suffix=''){
-  const control=new AbortController()
-  const timer=setTimeout(()=>control.abort(),9000)
-  try{
-    const response=await fetch('https://stakelens.onrender.com/tx/books'+suffix,{credentials:'omit',redirect:'error',signal:control.signal})
-    if(!response.ok)throw Error()
-    const data=await response.json()
-    if(suffix){
-      if(data?.executable!==false||!data.pair||![data.bids,data.asks].every(side=>
-        Array.isArray(side?.levels)&&Math.abs(Date.now()-Date.parse(side.at))<=60000))throw Error()
-    }else if(!Array.isArray(data?.pairs)||!data.pairs.length)throw Error()
-    return data
-  }finally{clearTimeout(timer)}
-}
 
 const blockLabel=side=>side.block?'Block '+side.block:'Block unavailable'
 function draw({pair,bids,asks,spreadBps,direct},partial){
@@ -99,7 +84,7 @@ function draw({pair,bids,asks,spreadBps,direct},partial){
   $('spread').textContent=same&&!limited&&bids.levels.length&&asks.levels.length&&Number.isFinite(spreadBps)?spreadBps+' bps':'—'
   $('units').textContent=human?'Price in '+pair.quoteUnit+' per '+unit+' · Depth in '+unit:'Raw units · Price in quote atoms per base atom · Depth in base atoms'
   $('denoms').textContent=pair.base+' / '+pair.quote
-  $('source').href='https://stakelens.onrender.com/tx#'+pair.id
+  $('source').href='/?token=TX'
   $('panes').replaceChildren()
   $('focus').textContent='No visible orders.'
   let first
@@ -153,10 +138,8 @@ async function load(){
   $('share').disabled=$('refresh').disabled=$('markets').disabled=true
   status.textContent='Reading TX markets…'
   try{
-    const catalog=await read().catch(async()=>{
-      status.textContent='Trying TX directly…'
-      return (await import('./tx-direct.mjs')).directCatalog()
-    })
+    const {directCatalog,directBook}=await import('./tx-direct.mjs')
+    const catalog=await directCatalog()
     const pairs=catalog.pairs.sort((a,b)=>Number(b.featured)-Number(a.featured)||label(a).localeCompare(label(b)))
     const pair=pairs.find(p=>market===null?p.featured:name(p)===market||p.id===market)
     const menu=$('markets')
@@ -175,11 +158,7 @@ async function load(){
     document.title=label(pair)+' · TX liquidity · Poolwave'
     history.replaceState(null,'',link(name(pair)))
     status.textContent='Reading both sides of the book…'
-    const fallback=async()=>{
-      status.textContent='Reading orders directly from TX…'
-      return (await import('./tx-direct.mjs')).directBook(pair)
-    }
-    const book=catalog.direct?await fallback():await read('?id='+pair.id).catch(fallback)
+    const book=await directBook(pair)
     if(book.pair.id!==pair.id||book.executable!==false)throw Error()
     draw(book,catalog.partial)
     $('share').disabled=false
