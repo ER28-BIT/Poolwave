@@ -159,7 +159,7 @@ function select(i){
  $('price').title='Selected token price in this pool'
  $('prev').disabled=$('next').disabled=pools.length<2
  $('compare').disabled=(market?all:pools).length<2
- $('banana').hidden=!market||replay||!live
+ $('banana').hidden=!market||replay
  if(market){
   const url=new URL(location.href)
   url.searchParams.set('pool',p.id)
@@ -201,7 +201,7 @@ function render(data,isLive){
   page=pageFor(all,id)
   $('marketNav').hidden=false
   $('marketStats').textContent=all.length+(all.length===1?' pool · ':' pools · ')+compact(all.reduce((n,p)=>n+p.liq,0))+' reserves'
-  $('coverage').textContent=(data.partial?'Partial · one feed unavailable. ':'')+'First-page results plus shared pool, ranked by 24h volume. Size is relative to this page.'
+  $('coverage').textContent=(data.reused?'Recent tab data · refresh for live. ':'')+(data.partial?'Partial · one feed unavailable. ':'')+'First-page results plus shared pool, ranked by 24h volume. Size is relative to this page.'
  }
  pools=parsed.slice(page*5,page*5+5)
  const requested=parsed.find(p=>p.id===pinned)
@@ -227,6 +227,22 @@ function render(data,isLive){
  $('snap').disabled=false
  select(Math.max(0,pools.findIndex(p=>p.id===id)))
 }
+async function poolFeed(k,reset){
+ const url=api+'tokens/'+tokens[k]+'/pools?page=1'
+ const id='pw.feed.v1.'+tokens[k]
+ if(market&&reset){
+  try{
+   const entry=JSON.parse(sessionStorage.getItem(id))
+   const age=Date.now()-entry.time
+   if(age>=0&&age<45000&&Array.isArray(entry.data))return {...entry,reused:true}
+  }catch{}
+ }
+ const {data}=await request(url)
+ if(!Array.isArray(data))throw Error('Invalid feed')
+ const entry={data,time:Date.now()}
+ try{sessionStorage.setItem(id,JSON.stringify(entry))}catch{}
+ return entry
+}
 async function refresh(reset=false){
  if(!reset&&(loading||replay))return
  const turn=++epoch,key=symbol
@@ -247,17 +263,19 @@ async function refresh(reset=false){
  }
  if(turn!==epoch)return
  try{
-  const feeds=await Promise.allSettled((market?market.split('-'):[key]).map(k=>request(api+'tokens/'+tokens[k]+'/pools?page=1')))
+  const feeds=await Promise.allSettled((market?market.split('-'):[key]).map(k=>poolFeed(k,reset)))
   const available=feeds.filter(x=>Array.isArray(x.value?.data)).map(x=>x.value.data)
   if(turn!==epoch)return
-  if(market&&!available.length){
-   $('fresh').textContent='Retrying pair…'
-   await new Promise(resolve=>setTimeout(resolve,1200))
-   if(turn!==epoch||replay)return
-   const retry=await request(api+'tokens/'+tokens[key]+'/pools?page=1')
-   if(Array.isArray(retry.data))available.push(retry.data)
+  const limited=feeds.some(x=>x.reason?.message==='429')
+  if(!available.length){
+   if(market&&limited&&!pools.length&&!replay){
+    $('fresh').textContent='Rate limited · Try again in a minute'
+    return
+   }
+   throw Error('No feeds')
   }
-  if(!available.length)throw Error('No feeds')
+  const reused=feeds.some(x=>x.value?.reused)
+  const observed=Math.min(...feeds.filter(x=>x.value).map(x=>x.value.time))
   const res={data:market?matching(available,market,tokens):available[0]}
   if(turn!==epoch)return
   const wanted=pinned
@@ -272,9 +290,9 @@ async function refresh(reset=false){
    $('fresh').textContent='No matching pools · Retry'
    return
   }
-  const data={at:new Date().toISOString(),data:res.data,partial:available.length<feeds.length}
+  const data={at:new Date(observed).toISOString(),data:res.data,partial:available.length<feeds.length,reused}
   if(replay)return
-  render(data,true);cached.set(key,data)
+  render(data,!reused);cached.set(key,data)
  }catch{
   if(turn===epoch&&!replay){
    track(null,false);live=false;$('banana').hidden=true;$('fresh').classList.remove('live')
