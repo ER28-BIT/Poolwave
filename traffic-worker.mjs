@@ -1,5 +1,3 @@
-import {directBook} from './dist/tx-direct.mjs'
-import {pair} from './dist/tx-market.mjs'
 import {validSample,summary} from './reliability.mjs'
 import {collect} from './commercial.mjs'
 import { DurableObject } from 'cloudflare:workers';
@@ -22,13 +20,6 @@ function validUpdate(m, today) {
 // read or increment these counters without a signed StakeLens request.
 export default {
   async fetch(request, env) {
-    if(new URL(request.url).pathname==='/api/tx-depth'){
-      if(request.method!=='GET'||new URL(request.url).search)return deny()
-      try{
-        const {bids,asks}=await directBook(pair)
-        return Response.json({bids,asks},{headers:{'Cache-Control':'public, max-age=10'}})
-      }catch{return Response.json(null,{status:503,headers:{'Cache-Control':'no-store'}})}
-    }
     if(new URL(request.url).pathname==='/api/interest')return collect(request,env)
     if (new URL(request.url).pathname !== route || request.method !== 'POST') return deny();
     const length = Number(request.headers.get('content-length'));

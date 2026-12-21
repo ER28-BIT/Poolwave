@@ -68,13 +68,7 @@ export function txMap(modal){
   if(busy||document.hidden)return
   busy=true;notice='';estimate()
   try{
-   let next
-   try{
-    const response=await fetch('/api/tx-depth',{cache:'no-store',signal:AbortSignal.timeout(6500)})
-    if(!response.ok)throw Error()
-    next=await response.json()
-    if(!fresh(next))throw Error()
-   }catch{next=await directBook(pair)}
+   const next=await directBook(pair)
    if(!fresh(next))throw Error()
    book=next
   }catch{notice=' · Refresh failed'}
