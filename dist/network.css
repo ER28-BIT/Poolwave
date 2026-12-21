@@ -12,3 +12,12 @@
  header .brand .byline{font-size:9px}
  header:has(#install:not([hidden])) #install{font-size:11px}
 }
+#txmap{max-height:calc(100% - 24px);overflow:auto;overflow-wrap:anywhere}
+#txmap small,#stamp{font-size:12px;color:#bccae1;line-height:1.55}
+#txmap .switch{display:flex;justify-content:space-between;align-items:center;gap:5px;margin:12px 0}
+#txmap button,#txSize{border:1px solid #435477;padding:10px 8px;border-radius:10px;font:600 13px Manrope,sans-serif}
+#txmap [aria-pressed=true]{background:#66f6d1;color:#08182b}
+#txSize{display:block;width:100%;margin-top:7px;background:#090f21;color:white;font-size:16px}
+#chosen,#fill{font:14px/1.65 Plex,monospace;white-space:pre-line;margin:12px 0;color:#76efda}
+#txmap a{display:block;color:#c9b3ff;margin-top:12px}
+@media(max-width:760px){#txmap{max-height:none}}

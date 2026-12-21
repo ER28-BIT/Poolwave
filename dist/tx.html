@@ -9,9 +9,13 @@
 <link rel="stylesheet" href="/tx.css?v=depth1">
 </head>
 <body>
+<script>
+const params=new URLSearchParams(location.search)
+if(params.get('view')!=='table'&&[null,'TX-USTX','85b0c003e548742f6384'].includes(params.get('market')))location.replace('/?token=TX')
+</script>
 <header>
 <div class="brand"><svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="#64f8d5" stroke-width="3.4" stroke-linecap="round"><path d="M3 19Q10 5 19 11T36 7M3 26Q10 12 19 18T36 14M3 33Q10 19 19 25T36 21"/></svg><span>Poolwave<small class="byline">by MeasureTwice</small></span></div>
-<nav class="chains" aria-label="Network"><a href="/">Solana</a><a href="/tx" aria-current="page">TX</a></nav>
+<nav class="chains" aria-label="Network"><a href="/">Solana</a><a href="/?token=TX" aria-current="page">TX</a></nav>
 <button id="share" disabled>Copy link</button>
 </header>
 <div class="desk">
@@ -40,9 +44,9 @@
 <p>Tap a sphere or row to inspect cumulative depth from the best price. Sphere area shows quantity at one price, with a minimum dot for small orders. Bars show cumulative quantity on a shared scale.</p>
 <div id="focus" aria-live="polite"></div>
 <div class="panes" id="panes"></div>
-<p><a id="source">Inspect this book in StakeLens ↗</a></p>
+<p><a id="source">Open TX sphere map ↗</a></p>
 </div>
-<p>Source · TX DEX via StakeLens or direct network fallback. Refresh reads the latest available snapshot, which may be cached for 20 seconds. Displayed orders can change or be cancelled. Depth excludes fees and trading restrictions. USTX is quoted in token units without a USD conversion.</p>
+<p>Source · TX DEX directly. Refresh reads the latest available snapshot, which may be cached for 20 seconds. Displayed orders can change or be cancelled. Depth excludes fees and trading restrictions. USTX is quoted in token units without a USD conversion.</p>
 </div>
-<script type="module" src="/tx.js?v=direct1"></script>
+<script type="module" src="/tx.js?v=map1"></script>
 </body></html>

@@ -1,3 +1,4 @@
+import {txMap} from './tx-map.js'
 import {reports} from './reports.js'
 import {record,changes} from './timeline.mjs'
 import {openLens} from './lens.js'
@@ -21,6 +22,7 @@ document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afte
 playback(icon)
 const api='https://api.geckoterminal.com/api/v2/networks/solana/'
 const params=new URLSearchParams(location.search)
+const isTX=params.get('token')==='TX'||params.get('network')==='tx'
 let symbol=Object.hasOwn(tokens,params.get('token'))?params.get('token'):'SOL'
 let pools=[],active=0,at,live=false,epoch=0,loading=false,historyTimer
 let pinned=params.get('pool')
@@ -225,8 +227,9 @@ function modal(title,body){
 $('close').onclick=()=>$('modal').close()
 $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').close()}
 $('choose').onclick=()=>{
- modal('Select a Solana token',Object.entries(tokens).map(([k,id])=>'<button class="pick" data-token="'+k+'"><span class="coin">'+coin(k)+'</span>'+k+'<small>'+id.slice(0,5)+'…'+id.slice(-5)+'</small></button>').join(''))
+ modal('Select an asset',Object.entries({...tokens,TX:'TX DEX / USTX'}).map(([k,id])=>'<button class="pick" data-token="'+k+'"><span class="coin">'+coin(k)+'</span>'+k+'<small>'+(k==='TX'?id:id.slice(0,5)+'…'+id.slice(-5))+'</small></button>').join(''))
  document.querySelectorAll('.pick').forEach(el=>el.onclick=()=>{
+  if(isTX||el.dataset.token==='TX'){location.assign('/?token='+el.dataset.token);return}
   symbol=el.dataset.token;pinned=null;$('warning').hidden=true;params.delete('pool');$('modal').close()
   if(location.protocol!=='file:')window.history.replaceState(null,'','?token='+symbol);refresh(true)
  })
@@ -279,8 +282,15 @@ function snapshot(){
  selected.src=window.localAssets?.[source]??source
 }
 $('snap').onclick=snapshot
+if(isTX){
+ const links=document.querySelectorAll('.chains a');links[0].removeAttribute('aria-current');links[1].setAttribute('aria-current','page')
+ document.title='TX / USTX · Poolwave'
+ txMap(modal)
+}else{
 refresh(true)
 setInterval(()=>{if(!document.hidden)refresh()},60000)
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&Date.now()-Date.parse(at)>60000)refresh()
 })
+
+}
