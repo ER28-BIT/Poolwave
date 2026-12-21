@@ -42,3 +42,15 @@
 #txmap details button{margin:4px 3px 4px 0}
 #accountTX{width:100%;padding:10px;border-radius:10px;border:1px solid #495571;background:#090f21;color:white;font-size:16px}
 #trend{white-space:pre-line;color:#ddd1ff;font:14px/1.7 Plex,monospace}
+#pairs,#banana,#copyMint,.choices a,#marketNav button{background:#19253c;border:1px solid #536489;color:#b7ffe9;border-radius:12px;padding:9px 13px;font-size:14px;font-weight:700}
+#pairs{padding:6px 10px}
+.paired #choose{font-size:clamp(19px,2.3vw,31px)}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+.choices a{text-align:center;text-decoration:none}
+#marketNav{padding:0 0 10px;margin-bottom:12px;border-bottom:1px solid #354260}
+#marketStats{color:#80f8d8;font-size:16px}
+#marketNav div{display:flex;align-items:center;justify-content:space-between;margin:6px 0}
+#marketNav button{font-size:20px;min-width:44px;padding:4px 12px}
+#marketNav small{color:#c3cfe2;font-size:12px}
+#banana{margin:10px 0;width:100%;color:#ffe88a}
+#pairs:hover,.choices a:hover,#banana:hover{background:#293956}
