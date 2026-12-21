@@ -23,7 +23,7 @@ function updateAssessmentLink() {
   link.removeAttribute('href');
   const params = new URLSearchParams(location.search);
   const asset = params.get('token') ?? 'SOL';
-  fortisxPreview.hidden = poolDetails.hidden || asset !== 'SOL' || document.body.classList.contains('replaying');
+  fortisxPreview.hidden = poolDetails.hidden || document.documentElement.dataset.region !== 'global' || asset !== 'SOL' || document.body.classList.contains('replaying');
   if (!origin || poolDetails.hidden || !['JitoSOL', 'SOL', 'JUP', 'BONK'].includes(asset)) {
     return;
   }

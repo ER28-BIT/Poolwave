@@ -78,3 +78,25 @@
 .quoteSphere{display:inline-block;width:20px;height:20px;vertical-align:middle;border-radius:50%;margin-right:8px;background:radial-gradient(circle at 35% 25%,white,#a48afa 22%,#452394 65%,#101630)}
 .quoteSphere.jupiter{background:radial-gradient(circle at 35% 25%,white,#71fadd 22%,#14675e 65%,#101630)}
 @media(max-width:420px){#modes button{padding:8px 9px;font-size:12px}}
+#edition{background:#14203a;color:#e7efff;font:600 13px Manrope,system-ui,sans-serif;border:1px solid #495677;border-radius:10px;height:37px;padding:0 7px;cursor:pointer;max-width:150px}
+#localBox{margin:14px 0;padding:12px;border:1px solid #284e58;border-radius:14px;background:linear-gradient(125deg,#102e36,#101c33);color:#e0f8f5;line-height:1.5}
+#localBox small{font-size:12px;color:#bbd0db}
+#localBox small:not([hidden]),#localPrice{display:block}
+#localPrice{font-size:24px;color:#7ff5d8;font-variant-numeric:tabular-nums}
+#localBox a{color:#93ebe2;text-decoration:underline;font-size:12px}
+#localNote,#urdu{margin:6px 0}
+#localBox #urdu{font-size:15px;line-height:1.85}
+:lang(ko) #details,:lang(ko) dialog{word-break:keep-all;overflow-wrap:anywhere}
+html[lang=ko] #content{line-height:1.65}
+html[lang=ko] #modes button{white-space:nowrap}
+html[lang=ko] #legend{font-size:12px;gap:8px}
+@media(max-width:920px){header:has(#edition:not([hidden])){gap:8px;padding-inline:10px}#edition{font-size:12px;max-width:112px}}
+@media(max-width:610px){header:has(#edition:not([hidden])) .brand svg,header:has(#edition:not([hidden])) .byline,header:has(#edition:not([hidden])) #install,header:has(#edition:not([hidden])) #snap svg{display:none}header:has(#edition:not([hidden])){gap:5px;justify-content:space-between;padding:0 7px}#edition{width:80px;padding:2px;font-size:11px}header:has(#edition:not([hidden])) .brand{font-size:15px}header:has(#edition:not([hidden])) #snap{padding:7px;font-size:11px}}
+@media(max-width:375px){header:has(#edition:not([hidden])) .brand{display:none}}
+#localTop{font:600 14px system-ui,sans-serif;color:#8af5d8}
+#token .price:has(#localTop:not([hidden])){display:flex;align-items:baseline;flex-wrap:wrap;column-gap:7px}
+@media(max-width:760px){#token .price:has(#localTop:not([hidden])){max-width:87vw;font-size:18px}#localTop{font-size:12px}}
+#krCompare{margin-top:12px;border-top:1px solid #355867;padding-top:10px}
+#krCompare summary{cursor:pointer;color:#89f7d7;font-weight:700}
+#krCompare label,#krCompare output{display:block;margin-top:8px;font-size:14px}
+#wonInput{display:block;background:#091523;color:white;padding:10px;border:1px solid #597588;border-radius:9px;font-size:16px;width:100%}

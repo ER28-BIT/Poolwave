@@ -1,4 +1,4 @@
-export const markets=['SOL-USDC','BONK-USDC','JitoSOL-SOL','JUP-SOL','JUP-USDC','BONK-SOL','JitoSOL-USDC','JUP-JitoSOL']
+export const markets=['SOL-USDC','BONK-USDC','JitoSOL-SOL','JUP-SOL','JUP-USDC','BONK-SOL','JitoSOL-USDC','JUP-JitoSOL','XSGD-USDC','XSGD-SOL']
 export function matching(feeds,market,tokens){
  if(!markets.includes(market))throw Error('Unknown pair')
  const [a,b]=market.split('-').map(k=>'solana_'+tokens[k])
