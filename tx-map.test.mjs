@@ -16,3 +16,12 @@ test('stale, future and unknown timestamps block estimates',()=>{
  assert.ok(fresh({bids,asks:bids}))
  for(const at of [0,Date.now()+60000,'bad'])assert.equal(fresh({bids,asks:{at}}),false)
 })
+import {allocation} from './tx-fill.mjs'
+test('level consumption spans pages, preserves dust and stops at visible depth',()=>{
+ const levels=Array.from({length:7},()=>({quantity:'1000000'}))
+ const rows=allocation(levels,5000001n)
+ assert.deepEqual(rows.map(x=>x.state),[...Array(5).fill('full'),'partial','unused'])
+ assert.equal(rows[5].used,1n)
+ assert.equal(allocation(levels,7000000n)[6].pct,100)
+ assert.equal(allocation(levels,0n)[0].state,'unused')
+})

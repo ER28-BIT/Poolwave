@@ -25,7 +25,7 @@ function resize(){
  sky.width=W*scale;sky.height=H*scale;ctx.setTransform(scale,0,0,scale,0,0)
  renderer?.setPixelRatio(scale);renderer?.setSize(W,H,false)
  Object.assign(camera,{left:0,right:W,top:H,bottom:0});camera.updateProjectionMatrix()
- width=W<=760?W:W-$('details').getBoundingClientRect().width-W*.045
+ width=W<=760?W:W-($('txmap')||$('details')).getBoundingClientRect().width-W*.045
  midX=width*.51;midY=H*(W<=760?.52:.477)
  stars=document.createElement('canvas');stars.width=sky.width;stars.height=sky.height
  const c=stars.getContext('2d');c.scale(scale,scale)

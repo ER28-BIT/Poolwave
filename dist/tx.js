@@ -12,6 +12,18 @@ const short=s=>s.length>20?s.slice(0,10)+'…'+s.slice(-6):s
 const label=p=>(p.baseUnit||short(p.base))+' / '+(p.quoteUnit||short(p.quote))
 const link=value=>'/tx?view=table&market='+encodeURIComponent(value)
 const status=$('status')
+const initial=new URLSearchParams(location.search)
+if(initial.get('side')==='ask')$('direction').value='buy'
+if(simulate(initial.get('size')||'','sell',[]))$('size').value=initial.get('size')
+function syncPosition(){
+ const args=new URLSearchParams({side:$('direction').value==='buy'?'ask':'bid'})
+ const size=$('size').value.trim()
+ if(simulate(size,'sell',[]))args.set('size',size)
+ $('backMap').href='/?token=TX&view=simulate&'+args
+ const path=link('TX-USTX')+'&'+args
+ if(location.pathname+location.search!==path)history.replaceState(null,'',path)
+}
+if(market==='TX-USTX')syncPosition()
 let timer
 
 const blockLabel=side=>side.block?'Block '+side.block:'Block unavailable'
@@ -35,6 +47,7 @@ function draw({pair,bids,asks,spreadBps,direct},partial){
   sim.hidden=!(pair.featured && pair.baseUnit==='TX' && pair.quoteUnit==='USTX')
   const estimate=()=>{
     if(sim.hidden)return
+    syncPosition()
     const box=$('estimate')
     const direction=$('direction').value
     const sell=direction==='sell'
