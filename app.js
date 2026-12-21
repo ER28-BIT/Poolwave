@@ -287,7 +287,8 @@ async function refresh(reset=false){
   }
   if(turn!==epoch)return
   if(market&&!res.data.length&&!pools.length&&!replay){
-   $('fresh').textContent='No matching pools · Retry'
+   $('fresh').textContent=limited?'Rate limited · Retry in a minute':
+    available.length<feeds.length?'Partial data · Retry':'No first-page matches · Retry'
    return
   }
   const data={at:new Date(observed).toISOString(),data:res.data,partial:available.length<feeds.length,reused}
@@ -297,6 +298,7 @@ async function refresh(reset=false){
   if(turn===epoch&&!replay){
    track(null,false);live=false;$('banana').hidden=true;$('fresh').classList.remove('live')
    $('fresh').textContent=pools.length?'Saved · '+stamp():'Unavailable · Retry'
+   if(market&&pools.length)$('coverage').textContent='Refresh incomplete · showing previous results.'
   }
  }finally{if(turn===epoch)loading=false}
 }
