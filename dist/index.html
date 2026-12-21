@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#060915"><meta name="stakelens-origin" content="https://stakelens.onrender.com"><title>Poolwave by MeasureTwice · Solana liquidity explorer</title><link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><meta name="description" content="Poolwave by MeasureTwice brings Solana liquidity and trading activity to life in 3D. Explore real market data and share a timestamped snapshot."><meta property="og:title" content="Poolwave by MeasureTwice"><meta property="og:description" content="Is the biggest liquidity pool the busiest? Explore Solana in 3D."><link rel="alternate" type="application/json" title="StakeLens devnet research catalog" href="/research.json"></head>
 <body>
-<link rel="stylesheet" href="/network.css?v=execution1">
+<link rel="stylesheet" href="/network.css?v=intl1">
 <header>
 <div class="brand"><svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="#64f8d5" stroke-width="3.4" stroke-linecap="round"><path d="M3 19Q10 5 19 11T36 7M3 26Q10 12 19 18T36 14M3 33Q10 19 19 25T36 21"/></svg><span>Poolwave<small class="byline">by MeasureTwice</small></span></div>
 <nav class="chains" aria-label="Network"><a href="/" aria-current="page">Solana</a><a href="/?token=TX">TX</a></nav>
-<button id="guide" data-icon="info">How to read</button><button id="install" hidden>Install</button><button id="snap" data-icon="camera">Snapshot</button>
+<select id="edition" aria-label="Language and currency" hidden><option value="global">EN · USD</option><option value="kr">한국어</option><option value="sg">SG · SGD</option><option value="pk">PK · PKR</option></select>
+<button id="guide"  data-icon="info">How to read</button><button id="install" hidden>Install</button><button id="snap" data-icon="camera">Snapshot</button>
 </header>
 <main>
 <section id="space" aria-label="Interactive Solana pool map">
@@ -13,7 +14,7 @@
 <div id="token">
 <button id="choose" aria-haspopup="dialog" aria-label="Select asset"><span id="coin"></span><span id="symbol">SOL</span><span data-icon="down"></span></button>
 <div id="modes" role="group" aria-label="Sphere size" hidden><button id="liquidityMode">Liquidity</button><button id="activityMode">Activity</button><button id="executionMode" aria-haspopup="dialog" hidden>Execution ↗</button></div>
-<div class="price"><span id="price"></span> <span id="change"></span></div>
+<div class="price"><span id="price"></span> <span id="localTop" hidden></span> <span id="change"></span></div>
 <button id="fresh" title="Refresh market data">Fetching pools…</button> <button id="pairs" hidden>Pairs ↗</button>
 </div>
 <button id="isolate" hidden aria-pressed="false">Focus pool</button><div id="legend"><span data-icon="size">Liquidity</span><span data-icon="pulse">5m swaps</span></div>
@@ -28,6 +29,22 @@
 <small id="coverage"></small>
 </div>
 <p role="status" id="warning"  hidden>Shared pool unavailable. Showing another pool.</p><h1 id="pair"></h1><a id="dex" target="_blank" rel="noopener"></a><p><a id="stakelens-assessment" class="action" hidden>Assess exit cost</a></p>
+<section id="localBox" hidden>
+<div class="row"><b id="localCurrency"></b><small id="fxLine"></small></div>
+<div id="localRates" hidden><strong id="localPrice"></strong><small id="localReserve"></small><small id="localVolume"></small></div>
+<small id="localNote" hidden>USD conversion only. This is not a local exchange quote.</small>
+<small id="urdu" hidden lang="ur" dir="rtl">قیمت امریکی ڈالر سے پاکستانی روپے میں تبدیل کی گئی ہے۔ یہ مقامی ایکسچینج کا نرخ نہیں ہے۔</small>
+<small><a id="fxSource" target="_blank" rel="noopener noreferrer">Rates By Exchange Rate API</a> · <span id="localTime"></span></small>
+<details id="krCompare" hidden lang="ko">
+<summary>국내 SOL 가격과 비교</summary>
+<a href="https://www.upbit.com/exchange?code=CRIX.UPBIT.KRW-SOL" rel="noopener noreferrer" target="_blank">업비트 SOL/KRW 시세 확인 ↗</a>
+<label for="wonInput">직접 확인한 SOL 1개 가격 (원)</label>
+<input id="wonInput" inputmode="decimal" maxlength="18" autocomplete="off" placeholder="예) 78,000">
+<output id="wonResult" for="wonInput" aria-live="polite"></output>
+<small>직접 입력한 가격과 선택한 풀의 환산가 차이입니다. 시세와 환율의 기준 시점이 다를 수 있으며 수수료와 슬리피지는 반영되지 않습니다.</small>
+</details>
+<a id="sgPairs"  hidden href="/?region=sg&token=XSGD&pair=XSGD-USDC">Explore XSGD / USDC ↗</a>
+</section>
 <div id="chartbox"><div class="row"><span id="charttitle">Price · 24h</span><span id="delta"></span></div><canvas id="chart"></canvas></div>
 <dl><dt>Liquidity</dt><dd id="liq"></dd><dt>Volume · 24h</dt><dd id="vol"></dd><dt>Swaps · 5m</dt><dd id="swaps"></dd></dl>
 <div id="split"><span></span></div><div class="row splittext"><span id="buy"></span><span id="sell"></span></div>
@@ -47,5 +64,5 @@
 </aside>
 </main>
 <dialog id="modal"><div class="row"><h2 id="title"></h2><button id="close" data-icon="close" aria-label="Close"></button></div><div id="content"></div></dialog>
-<script src="app.js?v=execution1" defer></script><script src="assessment-link.js?v=execution1" defer></script>
+<script src="app.js?v=intl1" defer></script><script src="assessment-link.js?v=intl1" defer></script>
 </body></html>
