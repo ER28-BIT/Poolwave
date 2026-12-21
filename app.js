@@ -1,3 +1,5 @@
+import {observeReferral} from './interest.js'
+import {sessionTrend} from './activity.mjs'
 import {activityStats,rank} from './activity.mjs'
 import {markets,matching,pageFor} from './pairs.mjs'
 import {txMap} from './tx-map.js'
@@ -59,14 +61,7 @@ $('pairs').hidden=isTX
 $('pairs').onclick=()=>{
  modal('Solana pairs','<p>Compare pools by reserve size and recent activity. Prices are in USD for the first asset.</p><div class="choices">'+markets.map(m=>'<a href="/?token='+m.split('-')[0]+'&pair='+m+(activity?'&mode=activity':'')+'">'+m.replace('-',' / ')+' ↗</a>').join('')+'</div>')
 }
-$('banana').onclick=()=>{
- const mint=tokens[symbol]
- modal('Explore in Banana Pro','<p>Search for '+(symbol==='SOL'?'wrapped SOL':symbol)+' on Solana using this mint. The terminal may show a different pool or route.</p><code style="overflow-wrap:anywhere">'+mint+'</code><p><button id="copyMint">Copy mint</button> <a href="https://pro.bananagun.io/" target="_blank" rel="noopener noreferrer">Open Banana Pro ↗</a></p><small>External terminal. No order, wallet or position is sent. Pool activity comes from GeckoTerminal.</small>')
- $('copyMint').onclick=async e=>{
-  const btn=e.currentTarget
-  try{await navigator.clipboard.writeText(mint);btn.textContent='Mint copied'}catch{prompt('Copy Solana mint',mint)}
- }
-}
+if(!isTX)observeReferral($('fortisx-preview'))
 let pools=[],active=0,at,live=false,epoch=0,loading=false,historyTimer
 let pinned=params.get('pool')
 if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pinned||''))pinned=null
@@ -151,7 +146,7 @@ $('now').onclick=()=>{
  refresh()
 }
 $('report').onclick=()=>reports(symbol,modal)
-$('routes').onclick=()=>openLens(symbol,modal)
+$('executionMode').onclick=$('routes').onclick=()=>openLens(symbol,modal)
 function choosePool(i){
  pinned=null
  $('warning').hidden=true
@@ -180,10 +175,23 @@ function select(i){
  $('price').title='Selected token price in this pool'
  $('prev').disabled=$('next').disabled=pools.length<2
  $('compare').disabled=(market?all:pools).length<2
- $('banana').hidden=!market||replay
+ $('executionMode').hidden=$('routes').hidden
  $('pulseInfo').hidden=!activity
  if(activity){
   const stats=activityStats(p)
+  const trend=sessionTrend(frames(),p.id,at)
+  $('turnHistory').textContent=trend?
+   trend.points.length+' readings since '+trend.points[0].at.slice(11,19)+' UTC · turnover '+(trend.change>0?'+':'')+trend.change.toFixed(2)+'× · lowest reserves '+(trend.low*100).toFixed(1)+'% vs first':
+   'Session trend needs two live readings for this pool.'
+  const graph=$('turnGraph')
+  graph.hidden=!trend
+  if(trend){
+   const ctx=graph.getContext('2d'),vals=trend.points.map(x=>x.ratio)
+   const max=Math.max(...vals),min=Math.min(...vals)
+   ctx.clearRect(0,0,300,44);ctx.beginPath()
+   vals.forEach((v,i)=>ctx.lineTo(3+i*294/(vals.length-1),max===min?22:40-(v-min)/(max-min)*36))
+   ctx.strokeStyle='#81efcf';ctx.lineWidth=2;ctx.stroke()
+  }
   $('pulseCount').textContent=p.swaps.toLocaleString()+' swaps · 5 min'
   $('pulseMix').textContent=stats.buyShare===null?'No swaps in this window':Math.round(stats.buyShare*100)+'% buys · '+p.name.split(' / ')[0]
   $('pulseRatio').textContent=p.missingVolume||stats.turnover===null?'Turnover unavailable':stats.turnover.toFixed(2)+'× turnover · 24h volume / reserves'
@@ -277,7 +285,7 @@ async function refresh(reset=false){
  const turn=++epoch,key=symbol
  loading=true
  if(reset){
-  lastFrame=null;stop();replay=false;$('fresh').disabled=false;$('isolate').hidden=true
+  $('executionMode').hidden=true;lastFrame=null;stop();replay=false;$('fresh').disabled=false;$('isolate').hidden=true
   document.body.classList.remove('replaying')
   track(null,false);pools=[];$('details').hidden=true;show([],0,select,compact)
   $('snap').disabled=true;$('symbol').textContent=market?market.replace('-',' / '):key
@@ -325,7 +333,7 @@ async function refresh(reset=false){
   render(data,!reused);cached.set(key,data)
  }catch{
   if(turn===epoch&&!replay){
-   track(null,false);live=false;$('banana').hidden=true;$('fresh').classList.remove('live')
+   track(null,false);live=false;$('fresh').classList.remove('live')
    $('fresh').textContent=pools.length?'Saved · '+stamp():'Unavailable · Retry'
    if(market&&pools.length)$('coverage').textContent='Refresh incomplete · showing previous results.'
   }

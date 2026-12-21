@@ -15,3 +15,13 @@ test('activity rank uses swaps then volume, default rank uses volume',()=>{
  assert.deepEqual(rank(rows,true).map(x=>x.vol),[30,10,50])
  assert.deepEqual(rank(rows,false).map(x=>x.vol),[50,30,10])
 })
+import {sessionTrend} from './activity.mjs'
+test('session trend excludes missing observations, other pools and future replay frames',()=>{
+ const frames=[100,80,200,1].map((reserve,i)=>({at:String(i),data:[{attributes:{address:'x',reserve_in_usd:reserve,volume_usd:{h24:200}}}]}))
+ assert.equal(sessionTrend(frames,'y','2'),null)
+ assert.equal(sessionTrend(frames,'x','0'),null)
+ const trend=sessionTrend(frames,'x','2')
+ assert.equal(trend.points.length,3)
+ assert.equal(trend.change,-1)
+ assert.equal(Math.round(trend.low*100),-20)
+})

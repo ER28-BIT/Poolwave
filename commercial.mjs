@@ -4,6 +4,7 @@ export function valid(m){
  return !!m&&typeof m==='object'&&Object.keys(m).length===7&&typeof m.id==='string'&&/^[0-9a-f]{32}$/.test(m.id)&&
  ['internal','public','automated'].includes(m.group)&&['pool','estimate'].includes(m.source)&&
  ['SOL','JitoSOL','JUP','BONK'].includes(m.asset)&&(
+ (m.product==='fortisx'&&m.asset==='SOL'&&m.source==='pool'&&m.size===0&&['visible','outbound'].includes(m.stage))||
  (m.stage==='open'&&m.product==='panel'&&m.size===0)||
  (['select','export'].includes(m.stage)&&products.includes(m.product)&&
  (m.product!=='cnft'||['SOL','JitoSOL'].includes(m.asset))&&
