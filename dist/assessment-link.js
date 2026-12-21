@@ -18,12 +18,34 @@ function assessmentOrigin() {
 
 const origin = assessmentOrigin();
 const fortisxPreview = document.getElementById('fortisx-preview');
+const regionalCopy = {
+  kr: [
+    'FortisX에서 SOL 살펴보기',
+    '선택한 풀과 별개의 SOL 상품입니다. 입금 전에 이용 가능 지역, 출금 기간, 수수료와 가용 유동성을 확인하세요.',
+    '추천 링크 · 가입 후 조건을 충족하면 Measure Twice가 수수료를 받을 수 있습니다.',
+    'FortisX 가입하기 ↗'
+  ],
+  pk: [
+    'FortisX پر SOL دیکھیں',
+    'یہ منتخب پول سے الگ ہے۔ رقم جمع کرنے سے پہلے اپنے علاقے میں دستیابی، رقم نکالنے کا وقت، فیس اور دستیاب لیکویڈیٹی دیکھیں۔',
+    'ریفرل لنک · اگر آپ سائن اپ کر کے شرائط پوری کرتے ہیں تو Measure Twice کو کمیشن مل سکتا ہے۔',
+    'FortisX پر سائن اپ کریں ↗'
+  ]
+};
+const edition = document.documentElement.dataset.region;
+if (Object.hasOwn(regionalCopy, edition)) {
+  fortisxPreview.lang = edition === 'kr' ? 'ko' : 'ur';
+  fortisxPreview.dir = edition === 'kr' ? 'ltr' : 'rtl';
+  fortisxPreview.querySelectorAll('h2,p,a').forEach((node, index) => {
+    node.textContent = regionalCopy[edition][index];
+  });
+}
 function updateAssessmentLink() {
   link.hidden = true;
   link.removeAttribute('href');
   const params = new URLSearchParams(location.search);
   const asset = params.get('token') ?? 'SOL';
-  fortisxPreview.hidden = poolDetails.hidden || document.documentElement.dataset.region !== 'global' || asset !== 'SOL' || document.body.classList.contains('replaying');
+  fortisxPreview.hidden = poolDetails.hidden || asset === 'TX' || params.get('network') === 'tx' || document.body.classList.contains('replaying');
   if (!origin || poolDetails.hidden || !['JitoSOL', 'SOL', 'JUP', 'BONK'].includes(asset)) {
     return;
   }
