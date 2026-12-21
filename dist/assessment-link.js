@@ -23,7 +23,7 @@ function updateAssessmentLink() {
   link.removeAttribute('href');
   const params = new URLSearchParams(location.search);
   const asset = params.get('token') ?? 'SOL';
-  fortisxPreview.hidden = poolDetails.hidden || asset !== 'SOL' || params.get('pilot') !== 'fortisx';
+  fortisxPreview.hidden = poolDetails.hidden || asset !== 'SOL' || document.body.classList.contains('replaying');
   if (!origin || poolDetails.hidden || !['JitoSOL', 'SOL', 'JUP', 'BONK'].includes(asset)) {
     return;
   }
@@ -37,6 +37,7 @@ function updateAssessmentLink() {
 }
 
 const observer = new MutationObserver(updateAssessmentLink);
+observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 observer.observe(poolDetails, { attributes: true, attributeFilter: ['hidden'] });
 observer.observe(poolLink, { attributes: true, attributeFilter: ['href'] });
 updateAssessmentLink();

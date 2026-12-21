@@ -54,3 +54,21 @@
 #marketNav small{color:#c3cfe2;font-size:12px}
 #banana{margin:10px 0;width:100%;color:#ffe88a}
 #pairs:hover,.choices a:hover,#banana:hover{background:#293956}
+#modes:not([hidden]){display:flex;width:max-content;background:#101b30;border:1px solid #364764;border-radius:12px;padding:3px;margin:6px 0}
+#modes button{font:650 13px Manrope,sans-serif;color:#d9e7fa;padding:8px 12px;border-radius:9px}
+#modes [aria-pressed=true]{background:#75f5d9;color:#091427}
+#pulseInfo{border-left:3px solid #71f1d3;background:#13273a;padding:10px 13px;margin:10px 0;border-radius:8px}
+#pulseInfo small{display:block;margin-top:4px;color:#c3d2ea}
+#fortisx-preview h2{color:#c8b5ff}
+@media(max-width:760px){main:has(#modes:not([hidden])) #space{height:clamp(630px,79dvh,800px)}}
+@media(max-width:760px){
+ #modes:not([hidden]){position:absolute;top:39px;left:0;margin:0}
+ #token:has(#modes:not([hidden])) .price{margin-top:52px}
+ #modes button{padding:8px 11px}
+ #token:has(#modes:not([hidden])){z-index:32;pointer-events:none}
+ #token:has(#modes:not([hidden])) button{pointer-events:auto}
+}
+#details #fortisx-preview a{display:flex;justify-content:center;background:#c9b5ff;color:#120f29;border-radius:11px;box-shadow:0 3px 0 #7056ac;text-decoration:none;font-weight:750;padding:9px;margin-top:12px}
+#details #fortisx-preview a:hover{background:#e1d6ff}
+#details #fortisx-preview a:active{transform:translateY(2px);box-shadow:none}
+@media(max-width:360px){.paired #choose{font-size:16px;gap:5px}}
