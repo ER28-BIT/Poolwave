@@ -72,3 +72,9 @@
 #details #fortisx-preview a:hover{background:#e1d6ff}
 #details #fortisx-preview a:active{transform:translateY(2px);box-shadow:none}
 @media(max-width:360px){.paired #choose{font-size:16px;gap:5px}}
+#turnGraph{width:100%;height:44px;margin-top:8px}
+#executionMode{border-left:1px solid #435373}
+.quoteGap{background:#133633;color:#8fffe0;padding:12px;border-radius:12px}
+.quoteSphere{display:inline-block;width:20px;height:20px;vertical-align:middle;border-radius:50%;margin-right:8px;background:radial-gradient(circle at 35% 25%,white,#a48afa 22%,#452394 65%,#101630)}
+.quoteSphere.jupiter{background:radial-gradient(circle at 35% 25%,white,#71fadd 22%,#14675e 65%,#101630)}
+@media(max-width:420px){#modes button{padding:8px 9px;font-size:12px}}

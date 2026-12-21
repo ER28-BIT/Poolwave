@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#060915"><meta name="stakelens-origin" content="https://stakelens.onrender.com"><title>Poolwave by MeasureTwice · Solana liquidity explorer</title><link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><meta name="description" content="Poolwave by MeasureTwice brings Solana liquidity and trading activity to life in 3D. Explore real market data and share a timestamped snapshot."><meta property="og:title" content="Poolwave by MeasureTwice"><meta property="og:description" content="Is the biggest liquidity pool the busiest? Explore Solana in 3D."><link rel="alternate" type="application/json" title="StakeLens devnet research catalog" href="/research.json"></head>
 <body>
-<link rel="stylesheet" href="/network.css?v=activity1">
+<link rel="stylesheet" href="/network.css?v=execution1">
 <header>
 <div class="brand"><svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="#64f8d5" stroke-width="3.4" stroke-linecap="round"><path d="M3 19Q10 5 19 11T36 7M3 26Q10 12 19 18T36 14M3 33Q10 19 19 25T36 21"/></svg><span>Poolwave<small class="byline">by MeasureTwice</small></span></div>
 <nav class="chains" aria-label="Network"><a href="/" aria-current="page">Solana</a><a href="/?token=TX">TX</a></nav>
@@ -12,7 +12,7 @@
 <canvas id="sky"></canvas><canvas id="world"></canvas><div id="labels"></div>
 <div id="token">
 <button id="choose" aria-haspopup="dialog" aria-label="Select asset"><span id="coin"></span><span id="symbol">SOL</span><span data-icon="down"></span></button>
-<div id="modes" role="group" aria-label="Sphere size" hidden><button id="liquidityMode">Liquidity</button><button id="activityMode">Activity</button></div>
+<div id="modes" role="group" aria-label="Sphere size" hidden><button id="liquidityMode">Liquidity</button><button id="activityMode">Activity</button><button id="executionMode" aria-haspopup="dialog" hidden>Execution ↗</button></div>
 <div class="price"><span id="price"></span> <span id="change"></span></div>
 <button id="fresh" title="Refresh market data">Fetching pools…</button> <button id="pairs" hidden>Pairs ↗</button>
 </div>
@@ -21,7 +21,7 @@
 </section>
 <aside id="details" hidden>
 <div class="cap"><span id="focus"></span>Pool details <button id="prev" data-icon="left" aria-label="Previous pool"></button><button id="next" data-icon="right" aria-label="Next pool"></button></div>
-<div id="pulseInfo" hidden><b id="pulseCount"></b><small id="pulseMix"></small><small id="pulseRatio"></small></div>
+<div id="pulseInfo" hidden><b id="pulseCount"></b><small id="pulseMix"></small><small id="pulseRatio"></small><canvas id="turnGraph" width="300" height="44" aria-label="Turnover by observation" hidden></canvas><small id="turnHistory"></small></div>
 <div id="marketNav" hidden>
 <strong id="marketStats"></strong>
 <div><button id="earlier" aria-label="Previous spheres">‹</button><span id="range"></span><button id="later" aria-label="Next spheres">›</button></div>
@@ -36,7 +36,7 @@
 <button id="report" hidden>Research Report <small>DEVNET</small></button>
 <button id="routes" hidden>Compare exit routes ↗</button>
 <div id="activity"><button id="compare">Compare pools</button><small id="trade"></small></div>
-<button id="banana" hidden>Explore in Banana Pro ↗</button>
+
 <a id="source"  target="_blank" rel="noopener">Data by CoinGecko</a>
 <section id="fortisx-preview" aria-labelledby="fortisx-preview-title" hidden>
 <h2 id="fortisx-preview-title">Explore SOL on FortisX</h2>
@@ -47,5 +47,5 @@
 </aside>
 </main>
 <dialog id="modal"><div class="row"><h2 id="title"></h2><button id="close" data-icon="close" aria-label="Close"></button></div><div id="content"></div></dialog>
-<script src="app.js?v=activity1" defer></script><script src="assessment-link.js?v=activity1" defer></script>
+<script src="app.js?v=execution1" defer></script><script src="assessment-link.js?v=execution1" defer></script>
 </body></html>

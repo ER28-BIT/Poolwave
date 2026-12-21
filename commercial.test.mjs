@@ -16,3 +16,9 @@ test('reject foreign posts and accept only validated events',async()=>{
  }
  assert.equal(count,1)
 })
+test('referral reporting never records funds or a conversion claim',()=>{
+ const x={...m,asset:'SOL',product:'fortisx',size:0,stage:'visible'}
+ assert.ok(valid(x)&&valid({...x,stage:'outbound'}))
+ for(const change of [{asset:'BONK'},{size:100},{source:'estimate'},{stage:'funded'},{address:'abc'}])
+  assert.equal(valid({...x,...change}),false)
+})
