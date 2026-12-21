@@ -9,8 +9,20 @@ export function openLens(asset,modal){
  <div id="estimates" role="status"></div><button id="fromQuote">Research Report · Devnet</button><p><a id="full" target="_blank" rel="noopener">Full assessment on StakeLens ↗</a></p>`)
  $('full').href=$('stakelens-assessment').href
  const form=$('sizes'),out=$('estimates'),size=$('size')
+ const key='pw.sol.size.'+asset
+ const remember=document.createElement('button')
+ remember.type='button'
+ const saved=()=>{try{return localStorage.getItem(key)}catch{return null}}
+ if([...size.options].some(o=>o.value===saved()))size.value=saved()
+ function label(){remember.textContent=saved()===size.value?'Forget saved size':'Save size on device'}
+ remember.onclick=()=>{
+  try{if(saved()===size.value)localStorage.removeItem(key);else localStorage.setItem(key,size.value);label()}
+  catch{remember.textContent='Storage unavailable'}
+ }
+ label()
+ form.after(remember)
  $('fromQuote').onclick=()=>reports(asset,modal,Number(size.value),'estimate')
- size.onchange=()=>out.replaceChildren()
+ size.onchange=()=>{label();out.replaceChildren()}
  form.onsubmit=async e=>{
   e.preventDefault()
   const value=Number(size.value)

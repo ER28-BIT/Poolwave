@@ -1,8 +1,8 @@
 #share,#refresh{border:1px solid #465574;padding:10px 14px;border-radius:12px;font-size:14px}
 #share{margin-left:auto;background:var(--mint);color:#082322;font-weight:800}
 .desk{max-width:1070px;margin:auto;padding:26px clamp(14px,4vw,44px) 54px;overflow-wrap:anywhere}
-.controls,.summary,.panes{display:flex;gap:16px;align-items:end}
-.controls label{font:12px Plex,monospace;letter-spacing:.09em;color:var(--mint);min-width:0;flex:1}
+.bookbar,.summary,.panes{display:flex;gap:16px;align-items:end}
+.bookbar label{font:12px Plex,monospace;letter-spacing:.09em;color:var(--mint);min-width:0;flex:1}
 select{display:block;margin-top:9px;width:100%;background:#10172c;color:white;padding:10px;border:1px solid #354059;border-radius:10px;font:700 18px Manrope,sans-serif;text-overflow:ellipsis}
 #status{margin:15px 0;color:#f7d996;font-size:14px}
 .summary{justify-content:space-between;align-items:start;text-align:center;gap:5px}
@@ -29,7 +29,7 @@ select{display:block;margin-top:9px;width:100%;background:#10172c;color:white;pa
 .level{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;text-align:right;gap:4px;font:13px/1.5 Plex,monospace;padding:8px 4px;border-bottom:1px solid #ffffff10;background:linear-gradient(90deg,color-mix(in srgb,var(--tone) 15%,transparent) var(--fill),transparent var(--fill))}
 .level span:first-child{text-align:left;color:var(--tone)}
 .level[aria-pressed=true]{outline:1px solid var(--tone)}
-@media(max-width:760px){.panes{display:grid;grid-template-columns:minmax(0,1fr)}.book{padding:12px}.level{font-size:12px}.controls{gap:8px}#share{padding:8px}}
+@media(max-width:760px){.panes{display:grid;grid-template-columns:minmax(0,1fr)}.book{padding:12px}.level{font-size:12px}.bookbar{gap:8px}#share{padding:8px}}
 #sim{margin-top:18px;background:linear-gradient(120deg,#102938,#151c35);border:1px solid #315064;border-radius:18px;padding:18px}
 #sim h2{font-size:19px;margin:0 0 14px}
 .inputs,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -41,3 +41,7 @@ select{display:block;margin-top:9px;width:100%;background:#10172c;color:white;pa
 .metrics>div:nth-child(2) strong,#estimate>small{color:#ffdc95}
 @media(max-width:800px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:490px){.inputs{grid-template-columns:1fr}#sim{padding:14px}.metrics strong{font-size:14px}}
+#backMap{display:inline-block;color:var(--mint);margin-bottom:16px}
+#refresh{flex:none;white-space:nowrap}
+.bookbar select{min-width:0}
+#status:empty::after{content:"Connecting to TX…"}

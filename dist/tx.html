@@ -6,7 +6,7 @@
 <title>TX liquidity · Poolwave</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/network.css">
-<link rel="stylesheet" href="/tx.css?v=depth1">
+<link rel="stylesheet" href="/tx.css?v=depth2">
 </head>
 <body>
 <script>
@@ -18,8 +18,8 @@ if(params.get('view')!=='table'&&[null,'TX-USTX','85b0c003e548742f6384'].include
 <nav class="chains" aria-label="Network"><a href="/">Solana</a><a href="/?token=TX" aria-current="page">TX</a></nav>
 <button id="share" disabled>Copy link</button>
 </header>
-<div class="desk">
-<div class="controls">
+<div class="desk"><a id="backMap" href="/?token=TX">← TX / USTX spheres</a>
+<div class="bookbar">
 <label>TX DEX &nbsp; / &nbsp; ORDER BOOK
 <select id="markets" disabled><option>Loading markets…</option></select></label>
 <button id="refresh">Refresh</button>
@@ -48,5 +48,5 @@ if(params.get('view')!=='table'&&[null,'TX-USTX','85b0c003e548742f6384'].include
 </div>
 <p>Source · TX DEX directly. Refresh reads the latest available snapshot, which may be cached for 20 seconds. Displayed orders can change or be cancelled. Depth excludes fees and trading restrictions. USTX is quoted in token units without a USD conversion.</p>
 </div>
-<script type="module" src="/tx.js?v=map1"></script>
+<script type="module" src="/tx.js?v=map2"></script>
 </body></html>
