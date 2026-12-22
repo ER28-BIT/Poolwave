@@ -1,3 +1,4 @@
+import offers from './dist/agents.json'
 import {init,record,growth} from './growth.mjs'
 import {validSample,summary} from './reliability.mjs'
 import {collect} from './commercial.mjs'
@@ -21,6 +22,18 @@ function validUpdate(m, today) {
 // read or increment these counters without a signed StakeLens request.
 export default {
   async fetch(request, env) {
+    const path=new URL(request.url).pathname
+    if(['/.well-known/x402','/.well-known/x402.json','/.well-known/api-catalog'].includes(path)){
+      if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}})
+      const catalog=path.endsWith('api-catalog')
+      const link=[{rel:'service-doc',href:'/llms.txt',type:'text/plain'},{rel:'service-desc',href:offers.mainnet[0].openapi,type:'application/json'}]
+      const data=catalog?{linkset:[{anchor:'https://poolwave.measuretwice.xyz/',...Object.fromEntries(link.map(({rel,href,type})=>[rel,[{href:new URL(href,request.url).href,type}]]))}]}:{version:1,resources:offers.mainnet.map(o=>o.url)}
+      return new Response(request.method==='HEAD'?null:JSON.stringify(data),{headers:{
+        'Content-Type':catalog?'application/linkset+json':'application/json',
+        'Cache-Control':'public, max-age=300',
+        Link:link.map(l=>'<'+l.href+'>; rel="'+l.rel+'"; type="'+l.type+'"').join(', ')
+      }})
+    }
     if(new URL(request.url).pathname==='/api/usage')return collect(request,env,true)
     if(new URL(request.url).pathname==='/api/interest')return collect(request,env)
     if (new URL(request.url).pathname !== route || request.method !== 'POST') return deny();
