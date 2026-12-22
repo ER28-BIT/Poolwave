@@ -1,3 +1,4 @@
+import {validUsage} from './growth.mjs'
 const products=['research','depth','cnft','gap','history']
 const sizes=[100,500,1000,2000]
 export function valid(m){
@@ -10,7 +11,7 @@ export function valid(m){
  (m.product!=='cnft'||['SOL','JitoSOL'].includes(m.asset))&&
  (['depth','history'].includes(m.product)?m.size===0:sizes.includes(m.size))))
 }
-export async function collect(request,env){
+export async function collect(request,env,usage=false){
  const fail=(status=400)=>new Response(null,{status})
  // Non-simple header forces cross-origin browsers through preflight, which we deny.
  const origin=request.headers.get('origin'),site=request.headers.get('sec-fetch-site')
@@ -30,6 +31,11 @@ export async function collect(request,env){
   }
   m=JSON.parse(new TextDecoder().decode(bytes.subarray(0,offset)))
  }catch{return fail()}
+ if(usage){
+  if(!validUsage(m))return fail()
+  await env.DISCOVERY.getByName('public-pilot-v1').usage(m,request.cf?.country||'XX')
+  return fail(204)
+ }
  if(!valid(m))return fail()
  await env.DISCOVERY.getByName('public-pilot-v1').interest(m)
  return new Response(null,{status:204,headers:{'Cache-Control':'no-store'}})
