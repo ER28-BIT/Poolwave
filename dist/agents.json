@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "discovery": "https://poolwave.measuretwice.xyz/.well-known/x402",
+  "mcp": {
+    "package": "stakelens-mcp",
+    "freeOfferTool": "get_sol_sizing_offer",
+    "docs": "https://stakelens.onrender.com/developers"
+  },
+  "free": {
+    "comparison": "https://stakelens.onrender.com/llms.txt",
+    "syntheticSample": "https://stakelens-billing.onrender.com/research/v1/sample.json"
+  },
+  "mainnet": [
+    {
+      "intent": "Get the indicative SOL quantity for USD 1,000 with a timestamp and signed research receipt. Excludes execution, routing and fees.",
+      "method": "GET",
+      "url": "https://stakelens-billing.onrender.com/research/v1/public/sizing?mint=So11111111111111111111111111111111111111112",
+      "terms": "Require a fresh x402 v2 challenge and separate buyer authorization",
+      "priceUSDC": "0.05",
+      "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "openapi": "https://stakelens-billing.onrender.com/openapi.json"
+    }
+  ],
+  "devnetOnly": "https://poolwave.measuretwice.xyz/research.json"
+}
