@@ -1,0 +1,23 @@
+# Poolwave by Measure Twice
+
+> Explore Solana liquidity. Use StakeLens to compare indicative exits for free or buy a signed SOL reference quantity for an audit record. No trades are placed.
+
+## Free before paying
+
+- [Agent catalog](https://poolwave.measuretwice.xyz/agents.json)
+- [Integration guide and MCP](https://stakelens.onrender.com/developers) — npm stakelens-mcp. Call get_sol_sizing_offer without a wallet to inspect terms.
+- [Free exit estimates](https://stakelens.onrender.com/llms.txt) — compare routes for SOL, JitoSOL, JUP or BONK. The selected sphere is not a route guarantee.
+- [Synthetic sizing sample](https://stakelens-billing.onrender.com/research/v1/sample.json)
+
+## Paid SOL reference sizing
+
+How much SOL corresponds to USD 1,000 at a recent CoinGecko mark? Get the indicative quantity with a timestamp and signed receipt. Fixed size, 0.05 USDC on Solana mainnet. No routing, fill, fees or trade execution included.
+
+- [Unpaid GET for x402 terms](https://stakelens-billing.onrender.com/research/v1/public/sizing?mint=So11111111111111111111111111111111111111112)
+- [Billing OpenAPI](https://stakelens-billing.onrender.com/openapi.json)
+
+Inspect the fresh HTTP 402 PAYMENT-REQUIRED header. Check the seller, network, token, recipient and amount against independent policy before signing. Require explicit spending authorization. Verify the receipt. Do not send secrets to Poolwave.
+
+## Testing only
+
+- [Devnet preview catalog](https://poolwave.measuretwice.xyz/research.json) — unsigned research, depth, discrepancy, history and attestation examples. Never send mainnet payments for these previews.
