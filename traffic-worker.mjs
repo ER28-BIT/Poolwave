@@ -1,3 +1,4 @@
+import {init,record,growth} from './growth.mjs'
 import {validSample,summary} from './reliability.mjs'
 import {collect} from './commercial.mjs'
 import { DurableObject } from 'cloudflare:workers';
@@ -20,6 +21,7 @@ function validUpdate(m, today) {
 // read or increment these counters without a signed StakeLens request.
 export default {
   async fetch(request, env) {
+    if(new URL(request.url).pathname==='/api/usage')return collect(request,env,true)
     if(new URL(request.url).pathname==='/api/interest')return collect(request,env)
     if (new URL(request.url).pathname !== route || request.method !== 'POST') return deny();
     const length = Number(request.headers.get('content-length'));
@@ -48,7 +50,7 @@ export default {
 export class DiscoveryTotals extends DurableObject {
   constructor(ctx,env) {
     super(ctx,env);
-    this.sql = ctx.storage.sql;
+    this.sql = ctx.storage.sql; init(this.sql);
     this.sql.exec('CREATE TABLE IF NOT EXISTS observations(day INTEGER,id TEXT,sample TEXT,PRIMARY KEY(day,id)) WITHOUT ROWID');
     this.sql.exec(`CREATE TABLE IF NOT EXISTS interest(
       day INTEGER, panel TEXT, cohort TEXT, source TEXT, asset TEXT,
@@ -59,6 +61,11 @@ export class DiscoveryTotals extends DurableObject {
       PRIMARY KEY(day,run,event))`);
   }
 
+  async usage(m,country){
+    const day=Math.floor(Date.now()/dayMs)
+    if(await this.ctx.storage.getAlarm()===null)await this.ctx.storage.setAlarm((day+1)*dayMs+60000)
+    record(this.sql,day,m,country)
+  }
   async observe(day,id,sample){
     const today=Math.floor(Date.now()/dayMs)
     if(!validSample({op:'reference',day,id,sample},today))throw Error('Invalid sample')
@@ -94,16 +101,17 @@ export class DiscoveryTotals extends DurableObject {
     const interest=this.sql.exec(`SELECT cohort,source,asset,product,stage,size,count(*) AS total
       FROM interest WHERE day BETWEEN ? AND ? GROUP BY cohort,source,asset,product,stage,size`,today-29,today).toArray()
     const reliability=summary(this.sql.exec('SELECT sample FROM observations WHERE day BETWEEN ? AND ?',today-29,today))
-    return {today, interest, reliability, rows:this.sql.exec(`SELECT day,event,sum(total) AS total FROM counts
+    return {today, growth:growth(this.sql,today), interest, reliability, rows:this.sql.exec(`SELECT day,event,sum(total) AS total FROM counts
       WHERE day BETWEEN ? AND ? GROUP BY day,event ORDER BY day,event`,today-29,today).toArray()};
   }
 
   async alarm() {
     const today = Math.floor(Date.now()/dayMs);
+    this.sql.exec('DELETE FROM usage_v1 WHERE day < ?',today-29);
     this.sql.exec('DELETE FROM observations WHERE day < ?',today-29);
     this.sql.exec('DELETE FROM interest WHERE day < ?',today-29);
     this.sql.exec('DELETE FROM counts WHERE day < ?',today-29);
-    if (this.sql.exec('SELECT 1 FROM counts UNION ALL SELECT 1 FROM interest UNION ALL SELECT 1 FROM observations LIMIT 1').toArray().length) {
+    if (this.sql.exec('SELECT 1 FROM usage_v1 UNION ALL SELECT 1 FROM counts UNION ALL SELECT 1 FROM interest UNION ALL SELECT 1 FROM observations LIMIT 1').toArray().length) {
       await this.ctx.storage.setAlarm((today+1)*dayMs+60000);
     }
   }

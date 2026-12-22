@@ -215,6 +215,7 @@ export function show(pools,index,select,format){
   }
   el.onclick=e=>{
    if(e.detail&&moved)return
+   if(e.isTrusted&&!document.body.classList.contains("replaying"))window.dispatchEvent(new CustomEvent("poolwave-pick",{detail:pool.id}))
    select(i)
    const target=$('labels').children[i]
    if(!e.detail)target.focus({preventScroll:true})
