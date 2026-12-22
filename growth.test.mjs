@@ -1,0 +1,28 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {DatabaseSync} from 'node:sqlite'
+import {init,record,growth,validUsage} from './growth.mjs'
+import {collect} from './commercial.mjs'
+const m={group:'public',asset:'SOL',edition:'pk',id:'a'.repeat(32),kind:'view',pool:'',visitor:'b'.repeat(32)}
+test('distinct browsers, separate days, deduplication and expiration',()=>{
+ const db=new DatabaseSync(':memory:')
+ const sql={exec:(s,...p)=>({toArray:()=>db.prepare(s).all(...p),...(!s.startsWith('WITH')&&!s.startsWith('SELECT')?db.prepare(s).run(...p):{})})}
+ init(sql)
+ for(const day of [1,1,2])record(sql,day,{...m,id:String(day).repeat(32)},'KR')
+ record(sql,2,{...m,visitor:''},'SG')
+ record(sql,2,{...m,id:'f'.repeat(32),kind:'sphere',visitor:'',pool:'1'.repeat(32)},'KR')
+ const r=growth(sql,30)
+ assert.equal(r.overall[0].views,3);assert.equal(r.overall[0].uniques,1);assert.equal(r.overall[0].repeats,1)
+ assert.equal(r.spheres[0].picks,1);assert.equal(r.editions[0].label,'pk');assert.equal(r.countries[0].label,'KR')
+ assert.equal(growth(sql,31).overall[0].repeats,0)
+ assert(!JSON.stringify(r).includes(m.visitor))
+})
+test('server country only and no self-reported conversions',async()=>{
+ assert(validUsage(m))
+ for(const bad of [{country:'KR'},{kind:'funded'},{kind:'registration'},{visitor:'wallet'},{edition:'bad'}])assert(!validUsage({...m,...bad}))
+ const req=new Request('https://poolwave.measuretwice.xyz/api/usage',{method:'POST',headers:{Origin:'https://poolwave.measuretwice.xyz','Content-Type':'application/json','X-Poolwave-Event':'1'},body:JSON.stringify(m)})
+ req.cf={country:'SG'}
+ let cc
+ assert.equal((await collect(req,{DISCOVERY:{getByName:()=>({usage:(_,c)=>cc=c})}},true)).status,204)
+ assert.equal(cc,'SG')
+})
