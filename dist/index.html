@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#060915"><meta name="stakelens-origin" content="https://stakelens.onrender.com"><title>Poolwave by MeasureTwice · Solana liquidity explorer</title><link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><meta name="description" content="Poolwave by MeasureTwice brings Solana liquidity and trading activity to life in 3D. Explore real market data and share a timestamped snapshot."><meta property="og:title" content="Poolwave by MeasureTwice"><meta property="og:description" content="Is the biggest liquidity pool the busiest? Explore Solana in 3D."><link rel="alternate" type="application/json" title="StakeLens devnet research catalog" href="/research.json"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#060915"><meta name="stakelens-origin" content="https://stakelens.onrender.com"><title>Poolwave by MeasureTwice · Solana liquidity explorer</title><link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><meta name="description" content="Poolwave by MeasureTwice brings Solana liquidity and trading activity to life in 3D. Explore real market data and share a timestamped snapshot."><meta property="og:title" content="Poolwave by MeasureTwice"><meta property="og:description" content="Is the biggest liquidity pool the busiest? Explore Solana in 3D."><link rel="alternate" type="application/json" title="StakeLens devnet research catalog" href="/research.json"><link rel="service-doc" href="/llms.txt"><link rel="alternate" type="application/json" href="/.well-known/x402" title="StakeLens mainnet offers"><link rel="stylesheet" href="/position.css"></head>
 <body>
 <link rel="stylesheet" href="/network.css?v=intl1">
 <header>
@@ -29,6 +29,13 @@
 <small id="coverage"></small>
 </div>
 <p role="status" id="warning"  hidden>Shared pool unavailable. Showing another pool.</p><h1 id="pair"></h1><a id="dex" target="_blank" rel="noopener"></a><p><a id="stakelens-assessment" class="action" hidden>Assess exit cost</a></p>
+<section id="positionLab" hidden>
+<div class="row"><label id="positionTitle" for="positionRange">Test position</label><output for="positionRange" id="positionValue"></output></div>
+<input type="range" min="0" max="3" step="1" value="2" id="positionRange" aria-describedby="positionShare positionNote">
+<div class="row" aria-hidden="true"><span>$100</span><span>$500</span><span>$1k</span><span>$2k</span></div>
+<div class="orbitRead"><span id="orbitMini" aria-hidden="true"></span><div><b id="positionShare"></b><small id="positionNote"></small></div></div>
+<button type="button" id="positionCheck"></button><div id="positionResult" role="status"></div>
+</section>
 <section id="localBox" hidden>
 <div class="row"><b id="localCurrency"></b><small id="fxLine"></small></div>
 <div id="localRates" hidden><strong id="localPrice"></strong><small id="localReserve"></small><small id="localVolume"></small></div>
@@ -65,5 +72,5 @@
 </aside>
 </main>
 <dialog id="modal"><div class="row"><h2 id="title"></h2><button id="close" data-icon="close" aria-label="Close"></button></div><div id="content"></div></dialog>
-<script src="app.js?v=usage1" defer></script><script type="module" src="usage.js"></script><script src="assessment-link.js?v=intl1" defer></script>
+<script src="app.js?v=position1" defer></script><script type="module" src="usage.js"></script><script src="assessment-link.js?v=intl1" defer></script>
 </body></html>
