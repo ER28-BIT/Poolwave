@@ -1,3 +1,4 @@
+import {position} from './position.js'
 import {setup,region,ko,suffix,localQuote,localTime} from './region-ui.js'
 import {observeReferral} from './interest.js'
 import {sessionTrend} from './activity.mjs'
@@ -207,6 +208,7 @@ function select(i){
   $('earlier').disabled=page===0
   $('later').disabled=(page+1)*5>=all.length
  }
+ position(symbol,p,ko,!replay&&location.protocol!=='file:')
  track(p,live)
  show(pools,i,choosePool,compact)
  const key=symbol+p.id, prior=candles.get(key)
@@ -290,7 +292,7 @@ async function refresh(reset=false){
  if(reset){
   $('executionMode').hidden=true;localQuote(null,false);lastFrame=null;stop();replay=false;$('fresh').disabled=false;$('isolate').hidden=true
   document.body.classList.remove('replaying')
-  track(null,false);pools=[];$('details').hidden=true;show([],0,select,compact)
+  position(null,null,ko,false);track(null,false);pools=[];$('details').hidden=true;show([],0,select,compact)
   $('snap').disabled=true;$('symbol').textContent=market?market.replace('-',' / '):key
   $('coin').innerHTML=coin(key);$('price').textContent=$('change').textContent=''
   $('fresh').textContent='Fetching pools…';$('fresh').classList.remove('live')

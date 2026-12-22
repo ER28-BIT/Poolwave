@@ -112,6 +112,8 @@ function isolate(on){
 }
 $('isolate').onclick=()=>isolate(!isolated)
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open)isolate(false)})
+let gauge=null,fill=0
+export function halo(value){gauge=value}
 function frame(now){
  const dt=Math.min(.05,(now-previous)/1000);previous=now
  if(!paused)clock+=dt
@@ -170,6 +172,19 @@ function frame(now){
   if(pool.swaps){
    ctx.globalAlpha=.38*(1-phase);ctx.strokeStyle=colors[i];ctx.lineWidth=1.5
    ctx.beginPath();ctx.arc(x,y,r*(1.02+phase*.43),0,7);ctx.stroke();ctx.globalAlpha=1
+  }
+  if(i===active&&gauge!==null){
+   fill+=(gauge-fill)*(paused?1:1-Math.exp(-14*dt))
+   const radius=r+19,start=-Math.PI/2,finish=start+Math.PI*2*fill
+   ctx.save()
+   ctx.lineWidth=4;ctx.lineCap='round';ctx.strokeStyle='#abc1f63b'
+   ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke()
+   const grad=ctx.createLinearGradient(x-radius,y,x+radius,y)
+   grad.addColorStop(0,'#aa8bff');grad.addColorStop(1,'#65fff2')
+   ctx.strokeStyle=grad;ctx.shadowColor='#7edaff';ctx.shadowBlur=10
+   ctx.beginPath();ctx.arc(x,y,radius,start,finish);ctx.stroke()
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+radius*Math.cos(finish),y+radius*Math.sin(finish),4,0,Math.PI*2);ctx.fill()
+   ctx.restore()
   }
   if(i===active){
    ctx.lineWidth=1;ctx.strokeStyle=colors[i]+'a8'

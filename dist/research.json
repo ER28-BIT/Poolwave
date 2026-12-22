@@ -1,5 +1,6 @@
 {
   "version": "poolwave-x402-v1",
+  "separateAgentCatalog": "https://poolwave.measuretwice.xyz/agents.json",
   "mode": "devnet-preview",
   "mainnet": false,
   "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
