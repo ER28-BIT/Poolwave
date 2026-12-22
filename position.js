@@ -24,6 +24,7 @@ export function position(asset,pool,ko,enabled){
   $('positionValue').textContent=amount
   $('positionShare').textContent=s?(s.pct<.001?'<0.001':s.pct.toLocaleString('en-US',{maximumFractionDigits:3}))+
    t('% of displayed reserves · log ring','% · 표시된 준비금 대비 (로그 눈금)'):t('Reserve ratio unavailable','준비금 비율 없음')
+  $('orbitMini').style.setProperty('--arc',((s?.arc??0)*360)+'deg')
   halo(s?.arc??null)
  }
  if(current!==key)reset()
