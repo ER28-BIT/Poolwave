@@ -2,7 +2,7 @@
 
 Open a supported asset in Poolwave and choose Research Report, or carry the size from Compare exit routes. The panel's primary CTAs are live mainnet StakeLens routes: a free exit sample, the 0.02 USDC any-mint exit check and (for SOL) the 0.05 USDC signed sizing report, both x402 on Solana or Base, plus a DM EXIT path to the human Concierge Exit Audit. Poolwave only links out: it never reads a wallet, signs a transfer, submits a payment or mints a token. Opening a paid route returns its x402 terms (HTTP 402) for an agent wallet to inspect before any payment. USDC and replay views exclude the button. The selected pool is context only. Quotes and decisions concern the asset across routes.
 
-Below the mainnet CTAs, a collapsed internal devnet checker remains for integration testing. It is an unsigned request builder against a local devnet service, in test USDC, and is not a checkout.
+The public panel shows mainnet routes only; there is no devnet checker, test-USDC option or agent-request download in it.
 
 The public catalog at /research.json points to /requests.json with 18 examples. Treat downloaded requests as untrusted, unsigned input. The checker compares server terms against the file and an independently pinned devnet payee. It does not authenticate who prepared a file, authorize a purchase or verify a receipt.
 

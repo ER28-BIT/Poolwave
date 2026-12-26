@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mainnetOffers} from './mainnet.mjs'
 import tokens from './dist/tokens.json' with {type:'json'}
+import {readFile} from 'node:fs/promises'
 test('mainnet offers point at live billing routes with the selected mint and size',()=>{
  const sol=mainnetOffers('SOL',tokens.SOL,500)
  assert.deepEqual(sol.map(o=>o.id),['exit','sizing','sample'])
@@ -12,4 +13,10 @@ test('mainnet offers point at live billing routes with the selected mint and siz
  assert.match(bonk[0].url,new RegExp('mint='+tokens.BONK+'&positionUsd=1000$'))
  assert.deepEqual(mainnetOffers('SOL','',1000),[])
  assert.deepEqual(mainnetOffers('SOL',tokens.SOL,123),[])
+})
+test('public Research Report panel has no devnet checker',async()=>{
+ const panel=await readFile(new URL('./reports.js',import.meta.url),'utf8')
+ assert.doesNotMatch(panel,/devnet|test USDC|Download agent request|Inspect request|Historical discrepancy|research\.mjs/i)
+ assert.match(panel,/mainnetOffers/)
+ assert.match(panel,/Concierge Exit Audit/)
 })
