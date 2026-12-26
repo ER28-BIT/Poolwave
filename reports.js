@@ -1,11 +1,20 @@
 import {interest} from './interest.js'
 import {catalog,plan} from './research.mjs'
+import {mainnetOffers,AUDIT_DM} from './mainnet.mjs'
+import tokens from './dist/tokens.json'
 const $=id=>document.getElementById(id)
 const price=n=>(n/1e6).toFixed(2)
 export function reports(symbol,modal,initial=1000,source='pool'){
  const {track,internal}=interest(symbol,source)
+ const size=[100,500,1000,2000].includes(initial)?initial:1000
+ const offers=mainnetOffers(symbol,tokens[symbol],size)
+ const links=offers.map(o=>`<a class="mainnetOffer" data-offer="${o.id}" href="${o.url.replaceAll('&','&amp;')}" target="_blank" rel="noopener"><span>${o.title}<br><small>${o.note}</small></span><b>Open ↗</b></a>`).join('')
  modal('Research Report · '+symbol,`
- <div id="reports"><p class="sandbox">Solana devnet · Mainnet billing off ${internal?'· Internal test':''}</p>
+ <div id="reports"><p class="sandbox">Mainnet · live StakeLens routes ${internal?'· Internal test':''}</p>
+ <p>Start with the free sample. Paid routes are x402 for agent wallets: opening one shows its terms (HTTP 402) before any payment. No wallet connection, signing or payment happens in Poolwave.</p>
+ <div id="mainnetOffers">${links}
+ <a class="mainnetOffer" data-offer="audit" href="${AUDIT_DM}" target="_blank" rel="noopener"><span>Concierge Exit Audit · $249<br><small>Human review for token teams. DM EXIT to @salomouf on X; first check free.</small></span><b>DM ↗</b></a></div>
+ <details id="devnetChecker"><summary>Internal devnet checker · test USDC, not mainnet</summary>
  <p>Prepare a request for a local x402 agent. Prices are in test USDC. No wallet connection, payment or mint occurs here.</p>
  <div id="catalog" role="group" aria-label="Research products"></div>
  <div id="config"><p id="description"></p>
@@ -17,9 +26,10 @@ export function reports(symbol,modal,initial=1000,source='pool'){
  <details><summary>Inspect request &amp; test locally</summary>
  <p>Run the matching StakeLens devnet service locally. The checker requests unsigned 402 challenges and checks the expected terms. It cannot sign or settle. Supply the independently verified devnet payee.</p>
  <a href="/check-research.mjs" download>Download checker</a>
- <pre id="command"></pre><pre id="payload"></pre></details><small>We count panel opens, selections and export clicks by asset, size and entry point for 30 days. A random code groups actions in this panel only. No wallet is collected.</small></div>`)
+ <pre id="command"></pre><pre id="payload"></pre></details></details><small>We count panel opens, mainnet link clicks, selections and export clicks by asset, size and entry point for 30 days. A random code groups actions in this panel only. No wallet is collected.</small></div>`)
+ for(const a of document.querySelectorAll('.mainnetOffer'))a.onclick=()=>track('outbound','mainnet-'+a.dataset.offer,size)
  const out=$('payload'),save=$('export'),amount=$('amount'),bps=$('bps'),ack=$('ack').querySelector('input')
- amount.value=String(initial)
+ amount.value=String(size)
  let current,revision=0,file
  const buttons=catalog.products.map(p=>{
   const b=document.createElement('button'),name=document.createElement('span'),cost=document.createElement('b')

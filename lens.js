@@ -6,7 +6,7 @@ export function openLens(asset,modal){
  modal('Execution · '+asset,`<p>StakeLens estimates for this asset across routes. Neither route is restricted to the selected pool.</p>
  <form id="sizes"><label>Position <select id="size"><option value="100">$100</option><option value="500">$500</option><option selected value="1000">$1,000</option><option value="2000">$2,000</option></select></label>
  <button class="action">Get estimates</button></form>
- <div id="estimates" role="status"></div><button id="fromQuote">Research Report · Devnet</button><p><a id="full" target="_blank" rel="noopener">Full assessment on StakeLens ↗</a></p>`)
+ <div id="estimates" role="status"></div><button id="fromQuote">Research Report · Mainnet</button><p><a id="full" target="_blank" rel="noopener">Full assessment on StakeLens ↗</a></p>`)
  $('full').href=$('stakelens-assessment').href
  const form=$('sizes'),out=$('estimates'),size=$('size')
  const key='pw.sol.size.'+asset

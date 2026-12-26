@@ -1,5 +1,6 @@
 import {validUsage} from './growth.mjs'
 const products=['research','depth','cnft','gap','history']
+const mainnet=['mainnet-exit','mainnet-sizing','mainnet-sample','mainnet-audit']
 const sizes=[100,500,1000,2000]
 export function valid(m){
  return !!m&&typeof m==='object'&&Object.keys(m).length===7&&typeof m.id==='string'&&/^[0-9a-f]{32}$/.test(m.id)&&
@@ -7,6 +8,7 @@ export function valid(m){
  ['SOL','JitoSOL','JUP','BONK'].includes(m.asset)&&(
  (m.product==='fortisx'&&m.asset==='SOL'&&m.source==='pool'&&m.size===0&&['visible','outbound'].includes(m.stage))||
  (m.stage==='open'&&m.product==='panel'&&m.size===0)||
+ (m.stage==='outbound'&&mainnet.includes(m.product)&&sizes.includes(m.size)&&(m.product!=='mainnet-sizing'||m.asset==='SOL'))||
  (['select','export'].includes(m.stage)&&products.includes(m.product)&&
  (m.product!=='cnft'||['SOL','JitoSOL'].includes(m.asset))&&
  (['depth','history'].includes(m.product)?m.size===0:sizes.includes(m.size))))

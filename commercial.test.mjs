@@ -16,6 +16,12 @@ test('reject foreign posts and accept only validated events',async()=>{
  }
  assert.equal(count,1)
 })
+test('mainnet outbound clicks validate without payment claims',()=>{
+ for(const product of ['mainnet-exit','mainnet-sizing','mainnet-sample','mainnet-audit'])
+  assert.ok(valid({...m,product,stage:'outbound'}))
+ assert.equal(valid({...m,product:'mainnet-sizing',asset:'BONK',stage:'outbound'}),false)
+ assert.equal(valid({...m,product:'mainnet-exit',stage:'payment'}),false)
+})
 test('referral reporting never records funds or a conversion claim',()=>{
  const x={...m,asset:'SOL',product:'fortisx',size:0,stage:'visible'}
  assert.ok(valid(x)&&valid({...x,stage:'outbound'}))

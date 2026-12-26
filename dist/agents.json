@@ -8,9 +8,20 @@
   },
   "free": {
     "comparison": "https://stakelens.onrender.com/llms.txt",
-    "syntheticSample": "https://stakelens-billing.onrender.com/research/v1/sample.json"
+    "syntheticSample": "https://stakelens-billing.onrender.com/research/v1/sample.json",
+    "exitSample": "https://stakelens-billing.onrender.com/research/v1/public/exit/sample"
   },
   "mainnet": [
+    {
+      "intent": "Check exit depth for any Solana mint at a position size: liquidity, turnover, buy pressure and estimated slippage. Replace mint and positionUsd as needed.",
+      "method": "GET",
+      "url": "https://stakelens-billing.onrender.com/research/v1/public/exit?mint=So11111111111111111111111111111111111111112&positionUsd=1000",
+      "terms": "Require a fresh x402 v2 challenge and separate buyer authorization",
+      "priceUSDC": "0.02",
+      "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "alsoNetwork": "eip155:8453",
+      "openapi": "https://stakelens-billing.onrender.com/openapi.json"
+    },
     {
       "intent": "Get the indicative SOL quantity for USD 1,000 with a timestamp and signed research receipt. Excludes execution, routing and fees.",
       "method": "GET",
@@ -18,7 +29,8 @@
       "terms": "Require a fresh x402 v2 challenge and separate buyer authorization",
       "priceUSDC": "0.05",
       "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
-      "openapi": "https://stakelens-billing.onrender.com/openapi.json"
+      "openapi": "https://stakelens-billing.onrender.com/openapi.json",
+      "alsoNetwork": "eip155:8453"
     }
   ],
   "devnetOnly": "https://poolwave.measuretwice.xyz/research.json"
