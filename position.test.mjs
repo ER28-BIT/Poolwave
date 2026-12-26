@@ -18,10 +18,12 @@ test('paired estimates expire together and preserve premiums',()=>{
  assert.equal(comparison(data,1000,now+20000),null)
  assert.equal(comparison({...data,jup:NaN},1000,now),null)
 })
-test('only fixed SOL sizing is advertised for mainnet',()=>{
+test('exit check and fixed SOL sizing are advertised for mainnet',()=>{
  assert.equal(previews.mainnet,false)
  assert.equal(previews.products.length,5)
- assert.equal(offers.mainnet.length,1)
- assert.equal(offers.mainnet[0].priceUSDC,'0.05')
- assert.equal(offers.mainnet[0].url,'https://stakelens-billing.onrender.com/research/v1/public/sizing?mint=So11111111111111111111111111111111111111112')
+ assert.equal(offers.mainnet.length,2)
+ assert.equal(offers.mainnet[0].priceUSDC,'0.02')
+ assert.match(offers.mainnet[0].url,/\/research\/v1\/public\/exit\?mint=/)
+ assert.equal(offers.mainnet[1].priceUSDC,'0.05')
+ assert.equal(offers.mainnet[1].url,'https://stakelens-billing.onrender.com/research/v1/public/sizing?mint=So11111111111111111111111111111111111111112')
 })

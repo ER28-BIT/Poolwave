@@ -8,10 +8,17 @@
 - [Integration guide and MCP](https://stakelens.onrender.com/developers) — npm stakelens-mcp. Call get_sol_sizing_offer without a wallet to inspect terms.
 - [Free exit estimates](https://stakelens.onrender.com/llms.txt) — compare routes for SOL, JitoSOL, JUP or BONK. The selected sphere is not a route guarantee.
 - [Synthetic sizing sample](https://stakelens-billing.onrender.com/research/v1/sample.json)
+- [Free exit sample](https://stakelens-billing.onrender.com/research/v1/public/exit/sample)
+
+## Paid exit check
+
+Exit depth for any Solana mint at a position size: liquidity, turnover, buy pressure and estimated slippage. 0.02 USDC via x402 on Solana mainnet or Base. Replace mint and positionUsd as needed.
+
+- [Unpaid GET for x402 terms](https://stakelens-billing.onrender.com/research/v1/public/exit?mint=So11111111111111111111111111111111111111112&positionUsd=1000)
 
 ## Paid SOL reference sizing
 
-How much SOL corresponds to USD 1,000 at a recent CoinGecko mark? Get the indicative quantity with a timestamp and signed receipt. Fixed size, 0.05 USDC on Solana mainnet. No routing, fill, fees or trade execution included.
+How much SOL corresponds to USD 1,000 at a recent CoinGecko mark? Get the indicative quantity with a timestamp and signed receipt. Fixed size, 0.05 USDC via x402 on Solana mainnet or Base. No routing, fill, fees or trade execution included.
 
 - [Unpaid GET for x402 terms](https://stakelens-billing.onrender.com/research/v1/public/sizing?mint=So11111111111111111111111111111111111111112)
 - [Billing OpenAPI](https://stakelens-billing.onrender.com/openapi.json)

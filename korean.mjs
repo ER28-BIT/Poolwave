@@ -19,7 +19,7 @@ const labels=new Map(Object.entries({
  'Get estimates':'예상 금액 조회','Position':'포지션','Save size on device':'금액 저장','Forget saved size':'저장한 금액 삭제',
  'Requesting two quotes…':'두 경로의 예상 금액 조회 중…','Estimates expired. Request fresh quotes.':'유효 시간이 지났습니다. 다시 조회하세요.',
  'Two fresh verified quotes are unavailable. Try again or open StakeLens.':'최신 견적 2개를 확인할 수 없습니다. 다시 시도하거나 StakeLens를 여세요.',
- 'Research Report · Devnet':'리서치 보고서 · 테스트넷 (영문)','Full assessment on StakeLens ↗':'StakeLens에서 상세 분석 보기 ↗',
+ 'Research Report · Mainnet':'리서치 보고서 · 메인넷 (영문)','Full assessment on StakeLens ↗':'StakeLens에서 상세 분석 보기 ↗',
  'StakeLens estimates for this asset across routes. Neither route is restricted to the selected pool.':'선택한 풀 이외의 경로도 포함한 StakeLens의 자산별 예상 매도 금액입니다. 입력 단위는 USD입니다.',
  'Select asset':'자산 선택','Sphere size':'구 크기','Network':'네트워크','Previous pool':'이전 풀','Next pool':'다음 풀','Close':'닫기',
  'Previous spheres':'이전 페이지','Next spheres':'다음 페이지','Zoom in':'확대','Zoom out':'축소','Reset camera':'시점 초기화','Pause motion':'움직임 정지','Play motion':'움직임 재생',
