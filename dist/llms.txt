@@ -24,7 +24,3 @@ How much SOL corresponds to USD 1,000 at a recent CoinGecko mark? Get the indica
 - [Billing OpenAPI](https://stakelens-billing.onrender.com/openapi.json)
 
 Inspect the fresh HTTP 402 PAYMENT-REQUIRED header. Check the seller, network, token, recipient and amount against independent policy before signing. Require explicit spending authorization. Verify the receipt. Do not send secrets to Poolwave.
-
-## Testing only
-
-- [Devnet preview catalog](https://poolwave.measuretwice.xyz/research.json) — unsigned research, depth, discrepancy, history and attestation examples. Never send mainnet payments for these previews.

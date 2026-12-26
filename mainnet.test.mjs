@@ -20,3 +20,10 @@ test('public Research Report panel has no devnet checker',async()=>{
  assert.match(panel,/mainnetOffers/)
  assert.match(panel,/Concierge Exit Audit/)
 })
+test('discovery files advertise mainnet only, no devnet catalog',async()=>{
+ const [index,llms,agents]=await Promise.all(['./dist/index.html','./dist/llms.txt','./dist/agents.json'].map(f=>readFile(new URL(f,import.meta.url),'utf8')))
+ for(const doc of [index,llms,agents]) assert.doesNotMatch(doc,/devnet|research\.json/i)
+ assert.match(index,/StakeLens mainnet offers/)
+ assert.match(llms,/0\.02 USDC/)
+ assert.match(agents,/"mainnet"/)
+})
