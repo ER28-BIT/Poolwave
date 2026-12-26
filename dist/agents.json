@@ -32,6 +32,5 @@
       "openapi": "https://stakelens-billing.onrender.com/openapi.json",
       "alsoNetwork": "eip155:8453"
     }
-  ],
-  "devnetOnly": "https://poolwave.measuretwice.xyz/research.json"
+  ]
 }
