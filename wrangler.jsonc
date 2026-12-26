@@ -7,6 +7,11 @@
     "bindings": [{ "name": "DISCOVERY", "class_name": "DiscoveryTotals" }]
   },
   "migrations": [{ "tag": "discovery-v1", "new_sqlite_classes": ["DiscoveryTotals"] }],
+  "previews": {
+    "durable_objects": {
+      "bindings": [{ "name": "DISCOVERY", "class_name": "DiscoveryTotals" }]
+    }
+  },
   "assets": {
     "directory": "./dist",
     "not_found_handling": "none"
