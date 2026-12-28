@@ -1,5 +1,7 @@
 import {count} from './preview.js'
 import {attachRings,describe,orbitSVG,ringDetails} from './rings.mjs'
+import {installHistory} from './history-ui.mjs'
+import {executionOrbit} from './scene.js'
 import {react} from './worlds.js'
 import {position} from './position.js'
 import {setup,region,ko,suffix,localQuote,localTime} from './region-ui.js'
@@ -17,6 +19,7 @@ import {share} from './share.js'
 import {show,colors,playback} from './scene.js'
 import tokens from './dist/tokens.json'
 const $=id=>document.getElementById(id)
+const renderHistory=installHistory($('executionHistory'),executionOrbit)
 const paths={
  camera:'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
  info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 11v6M12 7v.4',
@@ -218,6 +221,7 @@ function select(i){
  position(symbol,p,ko,!replay&&location.protocol!=='file:')
  track(p,live)
  show(pools,i,choosePool,compact)
+ renderHistory(p,{replay})
  const key=symbol+p.id, prior=candles.get(key)
  plot(replay?null:(!live||Date.now()-prior?.at<300000)?prior?.list:null,p)
  clearTimeout(historyTimer)

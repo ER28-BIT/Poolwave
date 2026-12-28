@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#060915"><meta name="stakelens-origin" content="https://stakelens.onrender.com"><title>Poolwave by MeasureTwice · Solana liquidity explorer</title><link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><meta name="description" content="Poolwave by MeasureTwice brings Solana liquidity and trading activity to life in 3D. Explore real market data and share a timestamped snapshot."><meta property="og:title" content="Poolwave by MeasureTwice"><meta property="og:description" content="Is the biggest liquidity pool the busiest? Explore Solana in 3D."><link rel="service-doc" href="/llms.txt"><link rel="alternate" type="application/json" href="/.well-known/x402" title="StakeLens mainnet offers"><link rel="stylesheet" href="/position.css"><link rel="stylesheet" href="worlds.css?v=worlds6"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#060915"><meta name="stakelens-origin" content="https://stakelens.onrender.com"><title>Poolwave by MeasureTwice · Solana liquidity explorer</title><link rel="stylesheet" href="style.css?v=history1"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><meta name="description" content="Poolwave by MeasureTwice brings Solana liquidity and trading activity to life in 3D. Explore real market data and share a timestamped snapshot."><meta property="og:title" content="Poolwave by MeasureTwice"><meta property="og:description" content="Is the biggest liquidity pool the busiest? Explore Solana in 3D."><link rel="service-doc" href="/llms.txt"><link rel="alternate" type="application/json" href="/.well-known/x402" title="StakeLens mainnet offers"><link rel="stylesheet" href="/position.css"><link rel="stylesheet" href="worlds.css?v=worlds6"></head>
 <body>
 <link rel="stylesheet" href="/network.css?v=intl2">
 <header>
@@ -30,6 +30,17 @@
 </div>
 <p role="status" id="warning"  hidden>Shared pool unavailable. Showing another pool.</p><h1 id="pair"></h1><a id="dex" target="_blank" rel="noopener"></a><p><a id="stakelens-assessment" class="action" hidden>Assess exit cost</a></p>
 <button id="ringReadout"></button>
+<section id="executionHistory" aria-labelledby="executionHistoryHeading" hidden>
+<h2 id="executionHistoryHeading">Execution history · Pro</h2>
+<p id="executionHistoryStatus" role="status"></p>
+<div id="executionHistoryData" hidden>
+<div id="executionHistoryRing" aria-hidden="true"></div>
+<p id="executionHistoryCoverage"></p>
+<table><thead><tr><th>Size</th><th>Latest bps</th><th>Median bps</th><th>Worst bps</th></tr></thead><tbody id="executionHistoryRows"></tbody></table>
+<p id="executionHistoryNote"></p>
+<a href="https://stakelens-billing.onrender.com/research/v1/public/liquidity-history" target="_blank" rel="noopener">StakeLens data &amp; methodology ↗</a>
+</div>
+</section>
 <section id="positionLab" hidden>
 <div class="row"><label id="positionTitle" for="positionRange">Test position</label><output for="positionRange" id="positionValue"></output></div>
 <input type="range" min="0" max="3" step="1" value="2" id="positionRange" aria-describedby="positionShare positionNote">
@@ -74,6 +85,6 @@
 </aside>
 </main>
 <dialog id="modal"><div class="row"><h2 id="title"></h2><button id="close" data-icon="close" aria-label="Close"></button></div><div id="content"></div></dialog>
-<script src="app.js?v=worlds6" defer></script><script type="module" src="usage.js"></script><script src="assessment-link.js?v=research2" defer></script>
+<script src="app.js?v=history1" defer></script><script type="module" src="usage.js"></script><script src="assessment-link.js?v=research2" defer></script>
 </body></html>
 
