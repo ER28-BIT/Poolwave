@@ -1,3 +1,4 @@
+import {attachRings,describe,orbitSVG,ringDetails} from './rings.mjs'
 import {react} from './worlds.js'
 import {position} from './position.js'
 import {setup,region,ko,suffix,localQuote,localTime} from './region-ui.js'
@@ -158,6 +159,10 @@ function choosePool(i){
 }
 function select(i){
  active=i;const p=pools[i];if(!p)return
+ const ring=p.ring??Array(6).fill(null)
+ const readout=$("ringReadout")
+ readout.innerHTML=orbitSVG(ring)+"<span>Reserve history · "+describe(ring[5])+"<small>"+ring.filter(Boolean).length+" of 6 intervals · Ring guide ↗</small></span>"
+ readout.onclick=()=>modal("Reserve history",ringDetails(ring))
  $('details').hidden=false
  $('isolate').hidden=false
  $('report').hidden=$('routes').hidden=replay||['USDC','XSGD'].includes(symbol)||location.protocol==='file:'
@@ -253,6 +258,7 @@ function render(data,isLive){
  if(isLive)record(frames(),data)
  const n=frames().length,idx=replay?Number($('seek').value):n-1
  const prior=frames()[idx-1]
+ attachRings(market?all:pools,frames(),idx,data)
  changes(market?all:pools,prior&&frames()[idx]===data?parse(prior.data):[])
  baseline=prior?localTime(prior.at).slice(11):''
  $('seek').max=Math.max(0,n-1)

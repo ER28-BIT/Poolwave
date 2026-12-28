@@ -1,3 +1,4 @@
+import {orbitSVG,describe} from './rings.mjs'
 import {liquid,filaments} from './currents.js'
 import {atmosphere,guide,react} from './worlds.js'
 import {activityStats} from './activity.mjs'
@@ -131,6 +132,10 @@ function frame(now){
  for(const [i,n] of nodes.entries()){
   if(isolated&&i!==active)continue
   trails(n)
+  if(document.body.dataset.world==="cosmos"&&n.pool.ring){
+   ctx.save();ctx.translate(n.x,n.y);ctx.rotate(-16*Math.PI/180)
+   ctx.strokeStyle="#bfdcff99";ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(0,0,1.7*n.r,.44*n.r,0,Math.PI,2*Math.PI);ctx.stroke();ctx.restore()
+  }
   const {x,y,r,pool}=n
   n.flow=(n.flow??i*1.82)+(paused?0:dt)*(.36+.081*Math.log2(1+Math.max(0,pool.swaps||0)))
   if(n.flash && !paused){
@@ -225,6 +230,10 @@ export function show(pools,index,select,format){
   const value=document.createElement('small');value.textContent=pool.dex+' · '+(pool.activity?pool.swaps.toLocaleString()+' swaps':format(pool.liq))
   tag.append(value);el.append(tag);$('labels').append(el)
   el.dataset.pool=pool.id
+  if(pool.ring){
+   el.insertAdjacentHTML("afterbegin",orbitSVG(pool.ring))
+   const note=document.createElement("span");note.className="ringLabel";note.textContent="Reserve change · "+describe(pool.ring[5]);el.append(note)
+  }
   const preview=document.createElement('small')
   preview.className='preview'
   preview.textContent=pool.hint||pool.swaps+' swaps · 5m · '+pool.buys+' buys / '+pool.sells+' sells'

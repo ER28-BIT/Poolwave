@@ -1,3 +1,5 @@
+import {describe} from './rings.mjs'
+import {mascot,oceanLife} from './wildlife.js'
 const space=document.getElementById('space')
 const dock=document.createElement('div')
 dock.id='voyage'
@@ -7,6 +9,8 @@ dock.innerHTML=`
  <div id="insight" role="status" hidden></div>`
 space.append(dock)
 const [penguin,portal,insight]=dock.children
+const pose=mascot(penguin)
+let sceneTime=0
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const still=()=>reduce.matches||document.body.dataset.paused==='true'
 let pro=false, selected, timer, crossing=false
@@ -27,12 +31,13 @@ function explain(auto){
  const note=tx?'Larger orders may span several prices.':p.activity?
   'In Activity view, size tracks swaps. Switch to Liquidity to compare reserves.':
   'Size tracks pool reserves. Check exit cost for your position.'
- insight.replaceChildren(heading,document.createTextNode(line+(auto?'':' '+note)))
+ insight.replaceChildren(heading,document.createTextNode(line+(auto?'':' '+note)+(pro&&p.ring?' Reserves · '+describe(p.ring[5]):'')))
  insight.dataset.brief=String(auto)
  if(auto)insight.textContent=tx?line:p.dex+" · "+p.swaps.toLocaleString("en-US")+" swaps / 5m"
  insight.hidden=false
  penguin.setAttribute('aria-expanded','true')
  timer=setTimeout(closeTip,auto?3200:9500)
+ if(!still())pose(sceneTime,pro,true)
  if(!still())penguin.animate([{transform:'translateY(0)'},{transform:'translateY(-11px) rotate(6deg)',offset:.44},{transform:'translateY(0)'}],{duration:610})
 }
 export function guide(p){
@@ -106,6 +111,7 @@ function guppy(c,x,y,s,t){
  c.restore()
 }
 function reef(c,w,h,t){
+ oceanLife(c,w,h,t)
  // Two shoals at different depths.
  for(let k=0;k<2;k++){
   c.globalAlpha=k?.89:.51
@@ -146,6 +152,7 @@ function cosmos(c,w,h,t){
  }
 }
 export function atmosphere(c,w,h,t,stars){
+ sceneTime=t;pose(t,pro)
  c.save()
  if(pro){c.drawImage(stars,0,0,w,h);cosmos(c,w,h,t)}
  else reef(c,w,h,t)
