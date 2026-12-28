@@ -63,3 +63,29 @@ observer.observe(document.body, { attributes: true, attributeFilter: ['class'] }
 observer.observe(poolDetails, { attributes: true, attributeFilter: ['hidden'] });
 observer.observe(poolLink, { attributes: true, attributeFilter: ['href'] });
 updateAssessmentLink();
+
+// Only carry an allowlisted position. Wallet operations stay on the seller origin.
+{
+  const panel=document.getElementById('positionLab')
+  const action=document.getElementById('paidResearch')
+  if(panel && action){
+    const title=document.getElementById('positionTitle')
+    const size=document.getElementById('positionValue')
+    function refreshResearch(){
+      const asset=title.textContent.split(' · ').pop()
+      const positionUsd=size.textContent.replace(/[$,]/g,'')
+      const valid=!panel.hidden && ['SOL','JitoSOL','JUP','BONK'].includes(asset) &&
+        ['100','500','1000','2000'].includes(positionUsd)
+      action.hidden=!valid
+      if(!valid){action.removeAttribute('href');return}
+      action.href='https://stakelens-billing.onrender.com/checkout#'+new URLSearchParams({asset,positionUsd,source:'poolwave'})
+      action.textContent=asset+' · '+size.textContent+(title.textContent.includes('시뮬레이션')?
+        ' 무료 미리보기 · 서명된 보고서 0.02 USDC ↗':
+        ' free preview · Signed report 0.02 USDC ↗')
+    }
+    const observer=new MutationObserver(refreshResearch)
+    for(const node of [title,size])observer.observe(node,{childList:true,subtree:true,characterData:true})
+    observer.observe(panel,{attributes:true,attributeFilter:['hidden']})
+    refreshResearch()
+  }
+}
