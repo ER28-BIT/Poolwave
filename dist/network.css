@@ -91,8 +91,20 @@ html[lang=ko] #content{line-height:1.65}
 html[lang=ko] #modes button{white-space:nowrap}
 html[lang=ko] #legend{font-size:12px;gap:8px}
 @media(max-width:920px){header:has(#edition:not([hidden])){gap:8px;padding-inline:10px}#edition{font-size:12px;max-width:112px}}
-@media(max-width:610px){header:has(#edition:not([hidden])) .brand svg,header:has(#edition:not([hidden])) .byline,header:has(#edition:not([hidden])) #install,header:has(#edition:not([hidden])) #snap svg{display:none}header:has(#edition:not([hidden])){gap:5px;justify-content:space-between;padding:0 7px}#edition{width:80px;padding:2px;font-size:11px}header:has(#edition:not([hidden])) .brand{font-size:15px}header:has(#edition:not([hidden])) #snap{padding:7px;font-size:11px}}
-@media(max-width:375px){header:has(#edition:not([hidden])) .brand{display:none}}
+@media(max-width:610px){header:has(#edition:not([hidden])) .brand svg,header:has(#edition:not([hidden])) #install,header:has(#edition:not([hidden])) #snap svg{display:none}header:has(#edition:not([hidden])){gap:5px;justify-content:space-between;padding:0 7px}#edition{width:80px;padding:2px;font-size:11px}header:has(#edition:not([hidden])) .brand{font-size:15px}header:has(#edition:not([hidden])) #snap{padding:7px;font-size:11px}}
+/* Keep publisher branding in both worlds; let the smallest headers wrap instead. */
+@media(max-width:610px){
+ header:has(#edition:not([hidden])) .brand .byline{display:block;white-space:nowrap;font-size:9px;color:#d1e8f0}
+ header:has(#edition:not([hidden])) .brand{flex:none;white-space:nowrap}
+}
+@media(max-width:440px){
+ body[data-world] header:has(#edition:not([hidden])){height:auto;min-height:65px;display:grid;grid-template-columns:1fr auto auto;gap:5px 8px;padding:7px 10px}
+ body[data-world] header:has(#edition:not([hidden])) .brand{grid-column:1/3;grid-row:1;display:flex}
+ body[data-world] header:has(#edition:not([hidden])) #snap{grid-column:3;grid-row:1}
+ body[data-world] header:has(#edition:not([hidden])) .chains{grid-column:1;grid-row:2;justify-self:start}
+ body[data-world] header:has(#edition:not([hidden])) #edition{grid-column:2;grid-row:2}
+ body[data-world] header:has(#edition:not([hidden])) #guide{grid-column:3;grid-row:2;justify-self:end}
+}
 #localTop{font:600 14px system-ui,sans-serif;color:#8af5d8}
 #token .price:has(#localTop:not([hidden])){display:flex;align-items:baseline;flex-wrap:wrap;column-gap:7px}
 @media(max-width:760px){#token .price:has(#localTop:not([hidden])){max-width:87vw;font-size:18px}#localTop{font-size:12px}}

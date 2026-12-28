@@ -1,7 +1,7 @@
 body[data-world]{--mint:#79f9e3;--dim:#c3dcea;--line:#a1e8ff38;background:#031729}
 body[data-world] header{background:linear-gradient(108deg,#032239,#051527 65%,#072036)}
 body[data-world] .brand{font-style:italic;letter-spacing:-.045em}
-body[data-world] .byline{font-style:normal;letter-spacing:0}
+body[data-world] .byline{display:block;font-style:normal;letter-spacing:0;color:#d1e8f0;white-space:nowrap}
 body[data-world=cosmos]{--mint:#81e8ff;background:#070a1e}
 body[data-world=cosmos] header{background:linear-gradient(110deg,#101336,#070b1e)}
 body[data-world=cosmos] .brand svg{stroke:#7ae6ff}
@@ -107,7 +107,7 @@ body[data-world=reef] #portal:after{content:'';position:absolute;right:-9px;bott
 #threshold .comparison p{font-size:14px;margin:7px 0}
 .orb,.traveler{border-radius:50%;box-shadow:inset 0 0 7px #fff,0 0 19px #6efcff47;border:1px solid #efffff}
 .orb{position:relative;width:clamp(64px,14vw,98px);aspect-ratio:1;margin:18px auto}
-.orb.bubble{background:radial-gradient(ellipse at 27% 17%,white,transparent 12%),radial-gradient(circle at 50% 48%,#c9ffff11 38%,#71ddff47 55%,#3aaef653 60%,#ffddfc 74%)}
+.orb.bubble{background:radial-gradient(ellipse at 27% 20%,#fff 0%,#d9ffffb8 5%,transparent 19%),radial-gradient(ellipse at 73% 77%,#fff9 0%,#f9c4ff55 8%,transparent 18%),radial-gradient(circle at 50% 49%,#c9ffff06 50%,#71ddff20 72%,#c1f9ff82 87%,#f6ffff 100%);box-shadow:inset 0 0 4px #fff,inset 0 0 13px #a5faffaa,0 0 12px #6efcff30}
 .orb.planet{background:url(gem2.webp) center/cover;border-color:#ccabff}
 .orb .historyRing{position:absolute;width:180%;height:180%;left:-40%;top:-40%}
 .traveler{position:fixed;pointer-events:none}
@@ -144,3 +144,8 @@ body[data-world=cosmos] .brand:after{content:'PRO';font:800 11px system-ui;color
 @media(max-width:610px){body[data-world=cosmos] .brand:after{font-size:9px}}
 @media(max-width:350px){body[data-world=reef] #portal{padding:6px;font-size:10px}body[data-world=reef] .controls button{width:34px}}
 @media(min-width:761px) and (max-width:1150px){body[data-world=reef] #penguin img{width:78px}}
+
+/* Salo is a real button; make his existing guide interaction discoverable. */
+#penguin:not(:disabled)::after{content:'Ask Salo';position:absolute;left:50%;top:0;transform:translate(-50%,-55%);padding:4px 7px;white-space:nowrap;border-radius:12px;background:#071b30ed;border:1px solid #ffdfa478;color:#ffe6b6;font:600 10px/1.2 system-ui;pointer-events:none}
+#penguin:focus-visible{outline:2px solid #ffe0a0;outline-offset:3px;border-radius:12px}
+#penguin:not(:disabled):hover::after,#penguin:focus-visible::after{background:#2c3848;border-color:#ffe0a0}

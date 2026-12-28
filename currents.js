@@ -35,52 +35,55 @@ export function filaments(c,x,y,r,t){
  }
  c.restore()
 }
-// Transparent film, specular glints and a cluster of tiny foam cells.
+// Thin, translucent soap film: clear center, bright iridescent rim, curved reflections.
 export function bubble(c,x,y,r,t,tint){
  c.save();c.translate(x,y);c.scale(r,r)
- const film=c.createRadialGradient(-.14,-.19,.08,0,0,1)
- for(const [at,color] of [[0,'#d7ffff16'],[.54,'#60d8ff1c'],[.77,tint+'46'],[.89,'#16447885'],[.964,'#adfffec2'],[1,'#f8fcff']])film.addColorStop(at,color)
- c.fillStyle=film;c.beginPath();c.arc(0,0,1,0,7);c.fill()
- c.globalCompositeOperation='screen'
- for(let i=0;i<5;i++){
-  c.strokeStyle=['#ffd5fc','#9aeaff','#ffffff','#fff4b9',tint][i]
-  c.globalAlpha=.7;c.lineWidth=.026+i*.004
-  const a=i*1.31+t*.08
-  c.beginPath();c.arc(0,0,.93,a,a+.52);c.stroke()
- }
- // Pale reflected surface ripples hug the upper film, leaving the center clear.
+ const tau=Math.PI*2
+ const film=c.createRadialGradient(-.12,-.16,.05,0,0,1)
+ for(const [at,color] of [[0,'#d7ffff04'],[.53,'#76e7ff0b'],[.78,tint+'24'],[.89,'#1b648b48'],[.96,'#b7ffffb9'],[1,'#faffff']])film.addColorStop(at,color)
+ c.fillStyle=film;c.beginPath();c.arc(0,0,1,0,tau);c.fill()
  c.save()
- c.beginPath();c.arc(0,0,.96,0,7);c.clip()
- const sheen=c.createLinearGradient(0,-1,0,.45)
- sheen.addColorStop(0,'#92faff72');sheen.addColorStop(.48,'#92eaff15');sheen.addColorStop(1,'#0cbaff00')
- c.fillStyle=sheen;c.fillRect(-1,-1,2,2)
+ c.beginPath();c.arc(0,0,.985,0,tau);c.clip()
+ // Soft refraction, rather than an opaque glass/planet-like interior.
+ const refraction=c.createLinearGradient(-.7,-.9,.65,.8)
+ for(const [at,color] of [[0,'#f1ffff8c'],[.19,'#a0ffff24'],[.43,'#91ecff00'],[.68,'#81eaff00'],[.88,'#c4b7ff36'],[1,'#d8ffffb2']])refraction.addColorStop(at,color)
+ c.fillStyle=refraction;c.fillRect(-1,-1,2,2)
+ c.globalCompositeOperation='screen'
  c.lineCap='round'
- for(let j=0;j<8;j++){
-  c.beginPath()
-  for(let k=0;k<=24;k++){
-   const u=k/24,x=u*1.68-.84
-   const y=-.83+.047*j+.32*x*x+.024*Math.sin(12*x+t+j*.76)+.014*Math.cos(23*x-t*.51+j)
-   c.lineTo(x,y)
-  }
-  c.globalAlpha=.25-.021*j;c.strokeStyle=j%3?'#88faff':'#ffdffb';c.lineWidth=.014;c.stroke()
- }
- const gx=-.51+.042*Math.sin(t*.8),gy=-.69
- const glow=c.createRadialGradient(gx,gy,0,gx,gy,.33)
- glow.addColorStop(0,'white');glow.addColorStop(.3,'#d7ffffaf');glow.addColorStop(1,'#93edff00')
- c.globalAlpha=.91;c.fillStyle=glow;c.fillRect(gx-.34,gy-.34,.68,.68)
- c.globalAlpha=.73;c.lineWidth=.023;c.strokeStyle='#ffe9b4'
- c.beginPath();c.arc(0,0,.865,.23,1.18);c.stroke()
+ // Curved specular bands follow the film; leave most of the center untouched.
+ const gleam=c.createLinearGradient(-.85,-.7,.32,-.95)
+ gleam.addColorStop(0,'#b4f9ff00');gleam.addColorStop(.27,'#e8ffffef');gleam.addColorStop(.56,'white');gleam.addColorStop(1,'#e6fffe00')
+ c.strokeStyle=gleam;c.lineWidth=.083;c.beginPath();c.arc(0,0,.81,3.62,5.06);c.stroke()
+ c.strokeStyle='#ffffffb8';c.lineWidth=.027;c.beginPath();c.arc(0,0,.90,3.77,4.55);c.stroke()
+ const lower=c.createLinearGradient(-.12,.92,.89,.18)
+ lower.addColorStop(0,'#d9ffff00');lower.addColorStop(.4,'#d9ffffd0');lower.addColorStop(.72,'#ffc4f1b0');lower.addColorStop(1,'#ffeeb800')
+ c.strokeStyle=lower;c.lineWidth=.052;c.beginPath();c.arc(0,0,.88,.19,1.67);c.stroke()
+ // A drifting glint and smaller reflection dots create a wet, glossy surface.
+ const gx=-.52+.025*Math.sin(t*.8),gy=-.66
+ const glint=c.createRadialGradient(gx,gy,0,gx,gy,.24)
+ glint.addColorStop(0,'white');glint.addColorStop(.25,'#f1ffffbf');glint.addColorStop(1,'#c4ffff00')
+ c.fillStyle=glint;c.fillRect(gx-.25,gy-.25,.5,.5)
+ c.fillStyle='#ffffffed';c.beginPath();c.ellipse(gx,gy,.115,.04,-.65,0,tau);c.fill()
+ c.beginPath();c.arc(-.77,-.32,.036,0,tau);c.fill()
+ c.fillStyle='#ffffff9a';c.beginPath();c.ellipse(.61,.57,.089,.029,-.65,0,tau);c.fill()
  c.restore()
- c.globalAlpha=.91;c.fillStyle='white'
- c.beginPath();c.ellipse(-.38,-.65,.27,.076,-.5,0,7);c.fill()
- c.beginPath();c.arc(-.68,-.4,.059,0,7);c.fill()
- c.globalAlpha=.42;c.beginPath();c.ellipse(.29,.71,.33,.06,-.42,0,7);c.fill()
- for(let i=0;i<16;i++){
-  const a=1.05+i*.084+.09*Math.sin(t+i),d=.72+.1*Math.cos(i*7+t)
-  c.beginPath();c.arc(d*Math.cos(a),d*Math.sin(a),.015+.029*(1+Math.sin(i*9)),0,7)
-  c.strokeStyle='#dcffff';c.lineWidth=.012;c.stroke()
-  c.globalAlpha=.78;c.beginPath();c.arc(d*Math.cos(a)-.014,d*Math.sin(a)-.016,.009,0,7);c.fill()
-  c.globalAlpha=.46
+ // Iridescent thin-film arcs, distinct from the data-encoded activity ring.
+ c.globalCompositeOperation='screen';c.lineCap='round'
+ const colors=['#fbc6ff','#80f5ff','#ffffe2',tint,'#c8cfff']
+ for(let i=0;i<colors.length;i++){
+  const a=i*tau/colors.length+t*.065
+  c.strokeStyle=colors[i];c.globalAlpha=.82;c.lineWidth=.029
+  c.beginPath();c.arc(0,0,.965,a,a+.86);c.stroke()
+ }
+ c.globalAlpha=.78;c.strokeStyle='#e9ffff';c.lineWidth=.012
+ c.beginPath();c.arc(0,0,.993,0,tau);c.stroke()
+ // Tiny glossy foam beads follow the lower lip, within the original sphere radius.
+ for(let i=0;i<12;i++){
+  const a=.4+i*.122+.025*Math.sin(t+i),d=.79+.055*Math.cos(i*7+t)
+  const bx=d*Math.cos(a),by=d*Math.sin(a),br=.018+.024*(.5+.5*Math.sin(i*9))
+  c.globalAlpha=.58;c.strokeStyle='#e0ffff';c.lineWidth=.009
+  c.beginPath();c.arc(bx,by,br,0,tau);c.stroke()
+  c.globalAlpha=.88;c.fillStyle='#ffffff';c.beginPath();c.arc(bx-br*.34,by-br*.4,br*.25,0,tau);c.fill()
  }
  c.restore()
 }
