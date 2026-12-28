@@ -1,4 +1,5 @@
 import {install,transformOrbs} from './preview.js'
+import {supportsHistory} from './history-ui.mjs'
 import {describe} from './rings.mjs'
 import {mascot,oceanLife} from './wildlife.js'
 const space=document.getElementById('space')
@@ -33,6 +34,12 @@ function explain(auto){
   'In Activity view, size tracks swaps. Switch to Liquidity to compare reserves.':
   'Size tracks pool reserves. Check exit cost for your position.'
  insight.replaceChildren(heading,document.createTextNode(line+(auto?'':' '+note)+(pro&&p.ring?' Reserves · '+describe(p.ring[5]):'')))
+ if(!auto&&supportsHistory(p.id)){
+  const cue=document.createElement('div')
+  cue.textContent=pro?'See Execution history in live mode to compare 10, 50 and 100 SOL.':'Open the golden door for free 48-hour exit history.'
+  cue.style.color='#8affea'
+  insight.append(cue)
+ }
  insight.dataset.brief=String(auto)
  if(auto)insight.textContent=tx?line:p.dex+" · "+p.swaps.toLocaleString("en-US")+" swaps / 5m"
  insight.hidden=false
