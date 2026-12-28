@@ -1,3 +1,4 @@
+import {react} from './worlds.js'
 import {position} from './position.js'
 import {setup,region,ko,suffix,localQuote,localTime} from './region-ui.js'
 import {observeReferral} from './interest.js'
@@ -153,7 +154,7 @@ $('executionMode').onclick=$('routes').onclick=()=>openLens(symbol,modal)
 function choosePool(i){
  pinned=null
  $('warning').hidden=true
- select(i)
+ select(i);react()
 }
 function select(i){
  active=i;const p=pools[i];if(!p)return

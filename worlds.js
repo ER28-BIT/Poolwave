@@ -1,24 +1,96 @@
-// All scenery runs on the same clock as the pool map, including pause and reduced motion.
 const space=document.getElementById('space')
-const portal=document.createElement('button')
-portal.id='portal'
-portal.innerHTML='<img alt=""><span></span>'
-space.append(portal)
-let pro=false
+const dock=document.createElement('div')
+dock.id='voyage'
+dock.innerHTML=`
+ <button id="penguin" aria-label="Explain the selected sphere" aria-expanded="false" aria-controls="insight"><img alt=""></button>
+ <button id="portal"></button>
+ <div id="insight" role="status" hidden></div>`
+space.append(dock)
+const [penguin,portal,insight]=dock.children
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+const still=()=>reduce.matches||document.body.dataset.paused==='true'
+let pro=false, selected, timer, crossing=false
+function closeTip(){
+ clearTimeout(timer)
+ insight.hidden=true
+ penguin.setAttribute('aria-expanded','false')
+}
+function explain(auto){
+ closeTip()
+ const p=selected
+ if(!p)return
+ const tx=p.dex==='TX DEX'
+ const heading=document.createElement('b')
+ heading.textContent=tx?p.name+' USTX':p.dex+' · '+p.name
+ const line=tx?p.liq.toLocaleString('en-US',{maximumFractionDigits:6})+' TX displayed at this level.':
+  p.swaps.toLocaleString('en-US')+' swaps over 5 minutes at observation.'
+ const note=tx?'Larger orders may span several prices.':p.activity?
+  'In Activity view, size tracks swaps. Switch to Liquidity to compare reserves.':
+  'Size tracks pool reserves. Check exit cost for your position.'
+ insight.replaceChildren(heading,document.createTextNode(line+(auto?'':' '+note)))
+ insight.dataset.brief=String(auto)
+ if(auto)insight.textContent=tx?line:p.dex+" · "+p.swaps.toLocaleString("en-US")+" swaps / 5m"
+ insight.hidden=false
+ penguin.setAttribute('aria-expanded','true')
+ timer=setTimeout(closeTip,auto?3200:9500)
+ if(!still())penguin.animate([{transform:'translateY(0)'},{transform:'translateY(-11px) rotate(6deg)',offset:.44},{transform:'translateY(0)'}],{duration:610})
+}
+export function guide(p){
+ if(p?.id!==selected?.id||p?.activity!==selected?.activity||p?.swaps!==selected?.swaps||p?.liq!==selected?.liq)closeTip()
+ selected=p
+ penguin.disabled=!p
+}
+export function react(){explain(true)}
+penguin.onclick=()=>insight.hidden||insight.dataset.brief==='true'?explain(false):closeTip()
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTip()})
+function asset(file){return window.localAssets?.[file]??file}
 function setWorld(next){
  pro=next
  document.body.dataset.world=pro?'cosmos':'reef'
- portal.querySelector('span').textContent=pro?'Ocean':'Poolwave Pro'
+ portal.textContent=pro?'Ocean':'Poolwave Pro'
  portal.title=pro?'Return to the ocean':'Explore the space theme'
- const src=pro?'surfer.webp':'king.webp'
- portal.firstChild.src=window.localAssets?.[src]??src
+ penguin.firstChild.src=asset(pro?'surfer.webp':'king.webp')
 }
 try{pro=localStorage.getItem('poolwave.world')==='cosmos'}catch{}
 setWorld(pro)
-portal.onclick=()=>{
- setWorld(!pro)
- if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&document.body.dataset.paused==="false")space.animate([{filter:"brightness(1.5) saturate(.7)"},{filter:"none"}],{duration:540})
- try{localStorage.setItem('poolwave.world',document.body.dataset.world)}catch{}
+for(const name of ['reef','cosmos','king','surfer'])new Image().src=asset(name+'.webp')
+portal.onclick=async()=>{
+ if(crossing)return
+ crossing=true
+ closeTip()
+ const next=!pro
+ const screen=document.createElement('div')
+ try{
+  if(!still()){
+   screen.id='passage'
+   screen.setAttribute('aria-hidden','true')
+   screen.innerHTML='<div class="tunnel"><div class="arch"><div class="leaf"></div></div><div class="ripple"></div></div>'
+   const [tunnel]=screen.children
+   const arch=tunnel.firstChild
+   arch.style.backgroundImage='url("'+asset(next?'cosmos.webp':'reef.webp')+'")'
+   for(let i=0;i<54;i++){
+    const spark=document.createElement('i')
+    const angle=i*2.4
+    spark.style.cssText='left:'+(50+Math.cos(angle)*(62+i%9*8))+'%;top:'+(53+Math.sin(angle)*(42+i%7*8))+'%;animation-delay:-'+(i%11)/10+'s'
+    tunnel.append(spark)
+   }
+   document.body.append(screen)
+   // Commit the world only when the camera has passed the threshold.
+   const camera=tunnel.animate([
+    {transform:'scale(.38)',opacity:0},
+    {transform:'scale(.94)',opacity:1,offset:.23},
+    {transform:'scale(1.05)',opacity:1,offset:.62,easing:'cubic-bezier(.7,0,.94,.65)'},
+    {transform:'scale('+Math.max(8,innerWidth/arch.offsetWidth*1.6,innerHeight/arch.offsetHeight*1.6)+')',opacity:1}
+   ],{duration:1640,fill:'forwards'})
+   await camera.finished
+  }
+  setWorld(next)
+  if(screen.isConnected)await screen.animate([{opacity:1},{opacity:0}],{duration:360,fill:'forwards'}).finished
+ }finally{
+  screen.remove()
+  crossing=false
+  try{localStorage.setItem('poolwave.world',document.body.dataset.world)}catch{}
+ }
 }
 const tau=Math.PI*2
 function guppy(c,x,y,s,t){

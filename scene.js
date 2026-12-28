@@ -1,4 +1,5 @@
-import {atmosphere} from './worlds.js'
+import {liquid,filaments} from './currents.js'
+import {atmosphere,guide,react} from './worlds.js'
 import {activityStats} from './activity.mjs'
 import {WebGLRenderer, Scene, OrthographicCamera, Mesh, SphereGeometry, MeshMatcapMaterial, TextureLoader, SRGBColorSpace} from 'three'
 const $=id=>document.getElementById(id)
@@ -17,6 +18,7 @@ if(world.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:tr
   const map=new TextureLoader().load(img.src)
   map.colorSpace=SRGBColorSpace
   const mesh=new Mesh(geometry,new MeshMatcapMaterial({matcap:map}))
+  mesh.userData.flow=liquid(mesh.material)
   scene.add(mesh)
  }
 }
@@ -130,6 +132,7 @@ function frame(now){
   if(isolated&&i!==active)continue
   trails(n)
   const {x,y,r,pool}=n
+  n.flow=(n.flow??i*1.82)+(paused?0:dt)*(.36+.081*Math.log2(1+Math.max(0,pool.swaps||0)))
   if(n.flash && !paused){
    const t=(clock-n.flash.start)/1.35
    if(t>=1)delete n.flash
@@ -194,11 +197,12 @@ function frame(now){
    ctx.setLineDash([2,7]);ctx.beginPath();ctx.arc(x,y,r+12,0,7);ctx.stroke();ctx.setLineDash([])
   }
   if(!renderer&&textures[i].naturalWidth)ctx.drawImage(textures[i],x-r,y-r,r*2,r*2)
+  if(!renderer)filaments(ctx,x,y,r,n.flow)
  }
  if(renderer){
   scene.children.forEach((mesh,i)=>{
    const n=nodes[i];mesh.visible=!!n&&(!isolated||i===active)
-   if(n){mesh.position.set(n.x,H-n.y,n.z*500);mesh.scale.setScalar(n.r)}
+   if(n){mesh.userData.flow.value=n.flow??0;mesh.position.set(n.x,H-n.y,n.z*500);mesh.scale.setScalar(n.r)}
   })
   renderer.render(scene,camera)
  }
@@ -210,6 +214,7 @@ export function flash(id,buy){
 }
 export function show(pools,index,select,format){
  active=index
+ guide(pools[index])
  const focused=document.activeElement?.dataset.pool
  $('labels').replaceChildren()
  nodes=pools.map((pool,i)=>{
@@ -234,6 +239,7 @@ export function show(pools,index,select,format){
    if(e.detail&&moved)return
    if(e.isTrusted&&!document.body.classList.contains("replaying"))window.dispatchEvent(new CustomEvent("poolwave-pick",{detail:pool.id}))
    select(i)
+   if(pool.dex==="TX DEX")react()
    const target=$('labels').children[i]
    if(!e.detail)target.focus({preventScroll:true})
    else {target.classList.add('peek');setTimeout(()=>target.classList.remove('peek'),3500)}
@@ -249,7 +255,7 @@ export function show(pools,index,select,format){
 let moved=false
 $('space').onpointerdown=e=>{
  moved=false
- if(e.target.closest('#token,.controls,#portal,#isolate'))return
+ if(e.target.closest('#token,.controls,#voyage,#isolate'))return
  drag={x:e.clientX,angle}
 }
 window.addEventListener('pointermove',e=>{
