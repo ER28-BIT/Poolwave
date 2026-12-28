@@ -33,6 +33,10 @@ test('Pro events are anonymous, deduplicated, segmented and cannot report purcha
  init(sql)
  const pro={...m,visitor:'',kind:'pro_enter'}
  assert(validUsage(pro))
+ for(const kind of ['pro_history_view','pro_offer_view']){
+  assert(validUsage({...pro,kind}))
+  assert(!validUsage({...pro,kind,visitor:m.visitor}))
+ }
  for(const kind of ['pro_research_settled','pro_research_offer','pro_paid'])assert(!validUsage({...pro,kind}))
  assert(!validUsage({...pro,visitor:m.visitor}))
  for(const [i,group] of ['internal','public','automated'].entries()){

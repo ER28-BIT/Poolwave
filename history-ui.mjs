@@ -1,6 +1,7 @@
 import {orbitSVG} from './rings.mjs'
 export const historyURL='https://stakelens-billing.onrender.com/research/v1/public/liquidity-history'
 const venues={'58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2':'raydium','Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE':'orca'}
+export const supportsHistory=id=>Object.hasOwn(venues,id)
 const step=1800000
 export function validated(data,now=Date.now()){
  if(data?.version!=='stakelens-public-liquidity-history-v1'||data.market!=='SOL/USDC'||data.observedOnly!==true||
@@ -39,6 +40,12 @@ export function model(data,pool,now=Date.now()){
 export function installHistory(panel,decorate=()=>{}){
  let selected,replaying=false,cached=null,loaded=0,pending
  const el=id=>panel.querySelector('#'+id)
+ const jump=el('historyPosition'),range=document.getElementById('positionRange')
+ if(jump)jump.onclick=()=>{
+  if(!range||!range.getClientRects().length)return
+  range.focus({preventScroll:true})
+  range.scrollIntoView({block:'center'})
+ }
  const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—'
  const utc=n=>new Date(n).toISOString().slice(0,16).replace('T',' ')+' UTC'
  function paint(){
@@ -54,6 +61,7 @@ export function installHistory(panel,decorate=()=>{}){
   status.textContent=!m.latest?'No observations yet.':(m.stale?'Historical · stale · ':'Latest validated observation · ')+utc(m.latest)+
    (cached.collectorStatus==='unavailable'?' · collector unavailable':'')
   el('executionHistoryData').hidden=false
+  if(jump)jump.hidden=!range||document.getElementById('positionLab').hidden
   el('executionHistoryRing').innerHTML=orbitSVG(m.ring)
   el('executionHistoryCoverage').textContent=m.covered+' / 96 completed half-hour buckets · longest missing stretch '+m.longest+' min'
   el('executionHistoryRows').replaceChildren(...m.metrics.map(r=>{

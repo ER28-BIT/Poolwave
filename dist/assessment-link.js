@@ -81,7 +81,7 @@ updateAssessmentLink();
       action.href='https://stakelens-billing.onrender.com/checkout#'+new URLSearchParams({asset,positionUsd,source:document.body.dataset.world==='cosmos'&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1'?'poolwave_pro':'poolwave'})
       action.textContent=asset+' · '+size.textContent+(title.textContent.includes('시뮬레이션')?
         ' 무료 미리보기 · 서명된 보고서 0.02 USDC ↗':
-        ' free preview · Signed report 0.02 USDC ↗')
+        ' free preview · Signed report 0.02 USDC · Pool may differ ↗')
     }
     const observer=new MutationObserver(refreshResearch)
     observer.observe(document.body,{attributes:true,attributeFilter:['data-world']})

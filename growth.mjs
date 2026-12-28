@@ -1,4 +1,4 @@
-const proKinds=['pro_portal_view','pro_portal_open','pro_comparison_view','pro_enter','pro_return','pro_ring_explore','pro_checkout']
+const proKinds=['pro_portal_view','pro_portal_open','pro_comparison_view','pro_enter','pro_return','pro_ring_explore','pro_history_view','pro_offer_view','pro_checkout']
 const id=x=>typeof x==='string'&&/^[0-9a-f]{32}$/.test(x)
 export function validUsage(m){
  if(!m||Object.keys(m).length!==7||!id(m.id)||!['public','internal','automated'].includes(m.group)||
@@ -30,4 +30,3 @@ export function growth(sql,today){
  spheres:sql.exec(`SELECT cohort,asset,pool,count(*) AS picks FROM usage_v1 WHERE day BETWEEN ? AND ? AND kind='sphere'
  GROUP BY cohort,asset,pool ORDER BY picks DESC,asset,pool LIMIT 300`,from,today).toArray()}
 }
-
