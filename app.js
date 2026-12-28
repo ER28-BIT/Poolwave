@@ -384,7 +384,7 @@ function snapshot(){
  text((ko?(replay?'다시보기':live?'관측':'저장됨'):replay?'Replay':live?'Observed':'Saved')+'   '+stamp(),55,565,21)
  text('Data by CoinGecko / GeckoTerminal',55,615,20,'#a7b1ca')
  const selected=new Image()
- const source='sphere'+active+'.webp'
+ const source='gem'+[4,2,5,1,3][active]+'.webp'
  const link=new URL(location.href);link.search='';link.searchParams.set('token',symbol);link.searchParams.set('pool',p.id);if(market)link.searchParams.set('pair',market);if(activity)link.searchParams.set('mode','activity');link.searchParams.set('region',region)
  const tone=colors[active],name='Poolwave-'+symbol+'-'+Date.parse(at)+'.png'
  selected.onload=()=>{
@@ -421,3 +421,4 @@ document.addEventListener('visibilitychange',()=>{
 })
 
 }
+

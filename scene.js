@@ -1,3 +1,4 @@
+import {atmosphere} from './worlds.js'
 import {activityStats} from './activity.mjs'
 import {WebGLRenderer, Scene, OrthographicCamera, Mesh, SphereGeometry, MeshMatcapMaterial, TextureLoader, SRGBColorSpace} from 'three'
 const $=id=>document.getElementById(id)
@@ -8,7 +9,7 @@ let paused=matchMedia('(prefers-reduced-motion: reduce)').matches
 const scene=new Scene(), camera=new OrthographicCamera(-1,1,1,-1,1,3000)
 camera.position.z=1500
 let renderer
-const textures=colors.map((_,i)=>{const img=new Image();const src='sphere'+i+'.webp';img.src=window.localAssets?.[src]??src;return img})
+const textures=colors.map((_,i)=>{const img=new Image();const src='gem'+[4,2,5,1,3][i]+'.webp';img.src=window.localAssets?.[src]??src;return img})
 if(world.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})){
  renderer=new WebGLRenderer({canvas:world,alpha:true,antialias:true,preserveDrawingBuffer:true})
  const geometry=new SphereGeometry(1,72,48)
@@ -52,6 +53,7 @@ function layout(){
   n.y=midY+dy*H*zoom+Math.sin(clock*.47+i*2)*4
   n.r=base*(.19+.81*Math.cbrt((n.pool.activity?n.pool.swaps:n.pool.liq)/max))*(1+n.z*.38)
   if(i===1&&!mobile)n.y=Math.max(n.y,$("token").offsetTop+$("token").offsetHeight+n.r+20)
+  if(i===3&&W<=1000)n.y=Math.max(n.y,$('token').offsetTop+$('token').offsetHeight+n.r+10)
   if(focusMix&&i===active){
    n.x+=(midX-n.x)*focusMix;n.y+=(H*.47-n.y)*focusMix;n.z+=(.25-n.z)*focusMix
    n.r+=(Math.min(width*.225,H*.2)*zoom-n.r)*focusMix
@@ -119,7 +121,7 @@ function frame(now){
  if(!paused)clock+=dt
  focusMix+=(Number(isolated)-focusMix)*(paused?1:1-Math.exp(-12*dt))
  if(Math.abs(Number(isolated)-focusMix)<.001)focusMix=Number(isolated)
- ctx.clearRect(0,0,W,H);ctx.drawImage(stars,0,0,W,H)
+ ctx.clearRect(0,0,W,H);atmosphere(ctx,W,H,clock,stars)
  layout()
  const span=Math.min(width,H*1.42)*zoom
  orbit(span*.31,-.32,.49,.23,1);orbit(span*.435,.28,.51,.2,2);orbit(span*.55,-.38,.51,.14,3);orbit(span*.61,.22,.66,.09,4)
@@ -247,7 +249,7 @@ export function show(pools,index,select,format){
 let moved=false
 $('space').onpointerdown=e=>{
  moved=false
- if(e.target.closest('#token,.controls,#isolate'))return
+ if(e.target.closest('#token,.controls,#portal,#isolate'))return
  drag={x:e.clientX,angle}
 }
 window.addEventListener('pointermove',e=>{
@@ -263,6 +265,7 @@ $('plus').onclick=()=>zoom=Math.min(1.4,zoom+.1)
 $('minus').onclick=()=>zoom=Math.max(.65,zoom-.1)
 export function playback(icon){
  function update(){
+  document.body.dataset.paused=String(paused)
   const name=paused?'Play motion':'Pause motion'
   $('play').title=name;$('play').setAttribute('aria-label',name);$('play').innerHTML=icon(paused?'play':'pause')
  }
@@ -270,3 +273,4 @@ export function playback(icon){
 }
 window.addEventListener('resize',resize)
 resize();requestAnimationFrame(frame)
+
