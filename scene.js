@@ -1,3 +1,6 @@
+import {orbitSVG,describe} from './rings.mjs'
+import {liquid,filaments,bubble} from './currents.js'
+import {atmosphere,guide,react} from './worlds.js'
 import {activityStats} from './activity.mjs'
 import {WebGLRenderer, Scene, OrthographicCamera, Mesh, SphereGeometry, MeshMatcapMaterial, TextureLoader, SRGBColorSpace} from 'three'
 const $=id=>document.getElementById(id)
@@ -8,7 +11,7 @@ let paused=matchMedia('(prefers-reduced-motion: reduce)').matches
 const scene=new Scene(), camera=new OrthographicCamera(-1,1,1,-1,1,3000)
 camera.position.z=1500
 let renderer
-const textures=colors.map((_,i)=>{const img=new Image();const src='sphere'+i+'.webp';img.src=window.localAssets?.[src]??src;return img})
+const textures=colors.map((_,i)=>{const img=new Image();const src='gem'+[4,2,5,1,3][i]+'.webp';img.src=window.localAssets?.[src]??src;return img})
 if(world.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})){
  renderer=new WebGLRenderer({canvas:world,alpha:true,antialias:true,preserveDrawingBuffer:true})
  const geometry=new SphereGeometry(1,72,48)
@@ -16,6 +19,7 @@ if(world.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:tr
   const map=new TextureLoader().load(img.src)
   map.colorSpace=SRGBColorSpace
   const mesh=new Mesh(geometry,new MeshMatcapMaterial({matcap:map}))
+  mesh.userData.flow=liquid(mesh.material)
   scene.add(mesh)
  }
 }
@@ -52,6 +56,8 @@ function layout(){
   n.y=midY+dy*H*zoom+Math.sin(clock*.47+i*2)*4
   n.r=base*(.19+.81*Math.cbrt((n.pool.activity?n.pool.swaps:n.pool.liq)/max))*(1+n.z*.38)
   if(i===1&&!mobile)n.y=Math.max(n.y,$("token").offsetTop+$("token").offsetHeight+n.r+20)
+  if(i===3&&W<=1000)n.y=Math.max(n.y,$('token').offsetTop+$('token').offsetHeight+n.r+10)
+  if(i===2)n.y-=mobile?27:32
   if(focusMix&&i===active){
    n.x+=(midX-n.x)*focusMix;n.y+=(H*.47-n.y)*focusMix;n.z+=(.25-n.z)*focusMix
    n.r+=(Math.min(width*.225,H*.2)*zoom-n.r)*focusMix
@@ -115,11 +121,12 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open)isol
 let gauge=null,fill=0
 export function halo(value){gauge=value}
 function frame(now){
+ const ocean=document.body.dataset.world==="reef"
  const dt=Math.min(.05,(now-previous)/1000);previous=now
  if(!paused)clock+=dt
  focusMix+=(Number(isolated)-focusMix)*(paused?1:1-Math.exp(-12*dt))
  if(Math.abs(Number(isolated)-focusMix)<.001)focusMix=Number(isolated)
- ctx.clearRect(0,0,W,H);ctx.drawImage(stars,0,0,W,H)
+ ctx.clearRect(0,0,W,H);atmosphere(ctx,W,H,clock,stars)
  layout()
  const span=Math.min(width,H*1.42)*zoom
  orbit(span*.31,-.32,.49,.23,1);orbit(span*.435,.28,.51,.2,2);orbit(span*.55,-.38,.51,.14,3);orbit(span*.61,.22,.66,.09,4)
@@ -127,7 +134,12 @@ function frame(now){
  for(const [i,n] of nodes.entries()){
   if(isolated&&i!==active)continue
   trails(n)
+  if(document.body.dataset.world==="cosmos"&&n.pool.ring){
+   ctx.save();ctx.translate(n.x,n.y);ctx.rotate(-16*Math.PI/180)
+   ctx.strokeStyle="#bfdcff99";ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(0,0,1.7*n.r,.44*n.r,0,Math.PI,2*Math.PI);ctx.stroke();ctx.restore()
+  }
   const {x,y,r,pool}=n
+  n.flow=(n.flow??i*1.82)+(paused?0:dt)*(.36+.081*Math.log2(1+Math.max(0,pool.swaps||0)))
   if(n.flash && !paused){
    const t=(clock-n.flash.start)/1.35
    if(t>=1)delete n.flash
@@ -191,12 +203,14 @@ function frame(now){
    ctx.beginPath();ctx.arc(x,y,r+7,0,7);ctx.stroke()
    ctx.setLineDash([2,7]);ctx.beginPath();ctx.arc(x,y,r+12,0,7);ctx.stroke();ctx.setLineDash([])
   }
-  if(!renderer&&textures[i].naturalWidth)ctx.drawImage(textures[i],x-r,y-r,r*2,r*2)
+  if(ocean)bubble(ctx,x,y,r,n.flow,colors[i])
+  else if(!renderer&&textures[i].naturalWidth)ctx.drawImage(textures[i],x-r,y-r,r*2,r*2)
+  if(!renderer&&!ocean)filaments(ctx,x,y,r,n.flow)
  }
- if(renderer){
+ if(renderer&&!ocean){
   scene.children.forEach((mesh,i)=>{
    const n=nodes[i];mesh.visible=!!n&&(!isolated||i===active)
-   if(n){mesh.position.set(n.x,H-n.y,n.z*500);mesh.scale.setScalar(n.r)}
+   if(n){mesh.userData.flow.value=n.flow??0;mesh.position.set(n.x,H-n.y,n.z*500);mesh.scale.setScalar(n.r)}
   })
   renderer.render(scene,camera)
  }
@@ -208,6 +222,7 @@ export function flash(id,buy){
 }
 export function show(pools,index,select,format){
  active=index
+ guide(pools[index])
  const focused=document.activeElement?.dataset.pool
  $('labels').replaceChildren()
  nodes=pools.map((pool,i)=>{
@@ -218,6 +233,10 @@ export function show(pools,index,select,format){
   const value=document.createElement('small');value.textContent=pool.dex+' · '+(pool.activity?pool.swaps.toLocaleString()+' swaps':format(pool.liq))
   tag.append(value);el.append(tag);$('labels').append(el)
   el.dataset.pool=pool.id
+  if(pool.ring){
+   el.insertAdjacentHTML("afterbegin",orbitSVG(pool.ring))
+   const note=document.createElement("span");note.className="ringLabel";note.textContent="Reserve change · "+describe(pool.ring[5]);el.append(note)
+  }
   const preview=document.createElement('small')
   preview.className='preview'
   preview.textContent=pool.hint||pool.swaps+' swaps · 5m · '+pool.buys+' buys / '+pool.sells+' sells'
@@ -232,6 +251,7 @@ export function show(pools,index,select,format){
    if(e.detail&&moved)return
    if(e.isTrusted&&!document.body.classList.contains("replaying"))window.dispatchEvent(new CustomEvent("poolwave-pick",{detail:pool.id}))
    select(i)
+   if(pool.dex==="TX DEX")react()
    const target=$('labels').children[i]
    if(!e.detail)target.focus({preventScroll:true})
    else {target.classList.add('peek');setTimeout(()=>target.classList.remove('peek'),3500)}
@@ -247,7 +267,7 @@ export function show(pools,index,select,format){
 let moved=false
 $('space').onpointerdown=e=>{
  moved=false
- if(e.target.closest('#token,.controls,#isolate'))return
+ if(e.target.closest('#token,.controls,#voyage,#isolate'))return
  drag={x:e.clientX,angle}
 }
 window.addEventListener('pointermove',e=>{
@@ -263,6 +283,7 @@ $('plus').onclick=()=>zoom=Math.min(1.4,zoom+.1)
 $('minus').onclick=()=>zoom=Math.max(.65,zoom-.1)
 export function playback(icon){
  function update(){
+  document.body.dataset.paused=String(paused)
   const name=paused?'Play motion':'Pause motion'
   $('play').title=name;$('play').setAttribute('aria-label',name);$('play').innerHTML=icon(paused?'play':'pause')
  }
@@ -270,3 +291,4 @@ export function playback(icon){
 }
 window.addEventListener('resize',resize)
 resize();requestAnimationFrame(frame)
+

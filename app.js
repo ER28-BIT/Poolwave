@@ -1,3 +1,6 @@
+import {count} from './preview.js'
+import {attachRings,describe,orbitSVG,ringDetails} from './rings.mjs'
+import {react} from './worlds.js'
 import {position} from './position.js'
 import {setup,region,ko,suffix,localQuote,localTime} from './region-ui.js'
 import {observeReferral} from './interest.js'
@@ -153,10 +156,14 @@ $('executionMode').onclick=$('routes').onclick=()=>openLens(symbol,modal)
 function choosePool(i){
  pinned=null
  $('warning').hidden=true
- select(i)
+ select(i);react()
 }
 function select(i){
  active=i;const p=pools[i];if(!p)return
+ const ring=p.ring??Array(6).fill(null)
+ const readout=$("ringReadout")
+ readout.innerHTML=orbitSVG(ring)+"<span>Reserve history · "+describe(ring[5])+"<small>"+ring.filter(Boolean).length+" of 6 intervals · Ring guide ↗</small></span>"
+ readout.onclick=()=>{count("pro_ring_explore");modal("Reserve history",ringDetails(ring))}
  $('details').hidden=false
  $('isolate').hidden=false
  $('report').hidden=$('routes').hidden=replay||['USDC','XSGD'].includes(symbol)||location.protocol==='file:'
@@ -252,6 +259,7 @@ function render(data,isLive){
  if(isLive)record(frames(),data)
  const n=frames().length,idx=replay?Number($('seek').value):n-1
  const prior=frames()[idx-1]
+ attachRings(market?all:pools,frames(),idx,data)
  changes(market?all:pools,prior&&frames()[idx]===data?parse(prior.data):[])
  baseline=prior?localTime(prior.at).slice(11):''
  $('seek').max=Math.max(0,n-1)
@@ -384,7 +392,7 @@ function snapshot(){
  text((ko?(replay?'다시보기':live?'관측':'저장됨'):replay?'Replay':live?'Observed':'Saved')+'   '+stamp(),55,565,21)
  text('Data by CoinGecko / GeckoTerminal',55,615,20,'#a7b1ca')
  const selected=new Image()
- const source='sphere'+active+'.webp'
+ const source='gem'+[4,2,5,1,3][active]+'.webp'
  const link=new URL(location.href);link.search='';link.searchParams.set('token',symbol);link.searchParams.set('pool',p.id);if(market)link.searchParams.set('pair',market);if(activity)link.searchParams.set('mode','activity');link.searchParams.set('region',region)
  const tone=colors[active],name='Poolwave-'+symbol+'-'+Date.parse(at)+'.png'
  selected.onload=()=>{
@@ -421,3 +429,4 @@ document.addEventListener('visibilitychange',()=>{
 })
 
 }
+

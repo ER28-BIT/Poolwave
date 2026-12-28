@@ -14,7 +14,7 @@ label.textContent=({
 })[edition]||'Allow return visit counts · Store a random ID in this browser for 30 days. Uncheck to clear it.'
 function send(kind,pool=''){
  if(blocked||!crypto.randomUUID)return
- const body=JSON.stringify({kind,pool,edition,asset:selected(),group,id:uuid(),visitor:kind==='sphere'?'':visitor})
+ const body=JSON.stringify({kind,pool,edition,asset:selected(),group,id:uuid(),visitor:(kind==='sphere'||kind.startsWith('pro_'))?'':visitor})
  fetch('/api/usage',{method:'POST',headers:{'Content-Type':'application/json','X-Poolwave-Event':'1'},credentials:'omit',referrerPolicy:'strict-origin',redirect:'error',keepalive:true,body}).catch(()=>{})
 }
 try{
@@ -36,3 +36,11 @@ toggle.onchange=()=>{
 }
 send('view')
 window.addEventListener('poolwave-pick',e=>send('sphere',e.detail))
+
+const proKinds=['pro_portal_view','pro_portal_open','pro_comparison_view','pro_enter','pro_return','pro_ring_explore','pro_checkout']
+window.addEventListener('pw-pro',e=>{if(proKinds.includes(e.detail))send(e.detail)})
+document.getElementById('paidResearch')?.addEventListener('click',()=>{
+ if(document.body.dataset.world==='cosmos')send('pro_checkout')
+})
+window.poolwaveUsageReady=true
+window.dispatchEvent(new Event('pw-ready'))
