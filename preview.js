@@ -1,3 +1,4 @@
+import {supportsHistory} from './history-ui.mjs'
 import {orbitSVG} from './rings.mjs'
 const dialog=document.createElement('dialog')
 dialog.id='threshold'
@@ -43,11 +44,11 @@ export function install(portal,travel,selected){
     <section class="standard"><div class="orb bubble"></div><strong>Standard</strong>
      <b>See the market now</b><p>Compare pool reserves and recent swaps. Explore TX order-book depth.</p></section>
     <section class="premium"><div class="orb planet">${sample}</div><strong>Pro <em>Free</em></strong>
-     <b>See what changed</b><p>Read the last six changes in Solana pool reserves. Replay earlier readings from this tab.</p></section>
+     <b>Compare exit conditions</b><p>See modeled impact for 10, 50 and 100 SOL over 48 hours. Two SOL/USDC pools on Raydium and Orca.</p></section>
    </div>
-   <small>Illustrative rings · No wallet required. Optional paid reports are separate.</small>
-   <button class="enter">Enter Pro for free →</button><button class="back">Stay underwater</button>`)
-  dialog.querySelector('#context').textContent=tx?'Your TX book stays selected. Switch to Solana in Pro to see reserve history.':selected()?'Keep exploring '+selected().name+' on '+selected().dex+'.':'Keep your current market as you travel into space.'
+   <small>Illustrative rings · Coverage varies. No wallet needed. Signed reports cost 0.02 USDC separately.</small>
+   <button class="enter">${supportsHistory(selected()?.id)?'Explore history for free':'Enter Pro for free'} →</button><button class="back">Stay underwater</button>`)
+  dialog.querySelector('#context').textContent=tx?'Your TX book stays selected. Execution history covers SOL/USDC only.':selected()?'Keep exploring '+selected().name+' on '+selected().dex+'.':'Keep your current market as you travel into space.'
   dialog.querySelector('.back').onclick=()=>dialog.close()
   dialog.querySelector('.enter').onclick=()=>{dialog.close();travel()}
   count('pro_comparison_view')
@@ -66,18 +67,28 @@ export function install(portal,travel,selected){
  refresh()
  if(seen&&document.body.dataset.world==="cosmos"){count("pro_enter");count("pro_return")}
  function tour(step){
-  const tx=selected()?.dex==='TX DEX'
+  const eligible=supportsHistory(selected()?.id)&&!document.getElementById('executionHistory').hidden
   show(`<div class="kicker">POOLWAVE PRO &nbsp; / &nbsp; ${step} OF 2</div>
-    ${title(step===1?'Read the rings':'Follow your pool')}
+    ${title(step===1?'Read the rings':'How has exit impact changed?')}
     <div class="orb planet">${sample}</div>
     <small>Illustration · Oldest on the left, newest on the right</small>
-    ${step===1?`<p>Each segment compares two readings of the same Solana pool’s USD reserves.</p>
-     <div class="key"><span>● Up</span><span>● Down</span><span>● Same</span><span>┄ Missing</span></div>`:
-     `<p>${tx?'Choose Solana to explore reserve rings. TX shows order-book levels.':'Choose a planet, then open Reserve history in Pool details.'} Rings fill after two readings in this tab. Gaps over 90 seconds stay dashed.</p>
-     <p>Token prices can move reserves. Check exit cost separately.</p>`}
-    <button class="enter">${step===1?'Next →':'Explore Pro'}</button>
+    ${step===1?`<p>Reserve rings compare readings from this tab. Execution rings compare modeled impact for 50 SOL every half hour.</p>
+     <div class="key"><span>● Higher reserves / lower impact</span><span>● Lower reserves / higher impact</span><span>● Same</span><span>┄ Missing</span></div>`:
+     `<p>${eligible?'Compare the latest estimate with the median and worst observed impact for 10, 50 and 100 SOL.':'Choose the supported Raydium or Orca SOL/USDC pool in live mode to see execution history. Your selection stays unchanged.'}</p>
+     <p>Check the timestamp and gaps. Estimates use the pool’s 1 SOL reference and exclude routing and network fees.</p>`}
+    <button class="enter">${step===1?'Next →':eligible?'View execution history →':'Explore Pro'}</button>
     <button class="back">${step===1?'Skip tour':'Back'}</button>`)
-  dialog.querySelector('.enter').onclick=()=>step===1?tour(2):dialog.close()
+  dialog.querySelector('.enter').onclick=()=>{
+   if(step===1)return tour(2)
+   dialog.close()
+   if(eligible){
+    const panel=document.getElementById('executionHistory')
+    if(panel.hidden||!supportsHistory(selected()?.id))return
+    panel.tabIndex=-1
+    panel.focus({preventScroll:true})
+    panel.scrollIntoView({block:'center',behavior:still()?'instant':'smooth'})
+   }
+  }
   dialog.querySelector('.back').onclick=()=>step===1?dialog.close():tour(1)
  }
  return pro=>{
