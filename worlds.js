@@ -5,7 +5,7 @@ const space=document.getElementById('space')
 const dock=document.createElement('div')
 dock.id='voyage'
 dock.innerHTML=`
- <button id="penguin" aria-label="Explain the selected sphere" aria-expanded="false" aria-controls="insight"><img alt=""></button>
+ <button id="penguin" aria-label="Ask Salo about the selected sphere" aria-expanded="false" aria-controls="insight"><img alt=""></button>
  <button id="portal"></button>
  <div id="insight" role="status" hidden></div>`
 space.append(dock)
@@ -47,6 +47,12 @@ export function guide(p){
  penguin.disabled=!p
 }
 export function react(){explain(true)}
+// Salo acknowledges a mouse hover or keyboard focus with his existing wave.
+function sayHello(){
+ if(!penguin.disabled&&!still())pose(sceneTime,pro,true)
+}
+penguin.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')sayHello()})
+penguin.addEventListener('focus',sayHello)
 penguin.onclick=()=>insight.hidden||insight.dataset.brief==='true'?explain(false):closeTip()
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTip()})
 function asset(file){return window.localAssets?.[file]??file}
