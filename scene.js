@@ -118,7 +118,8 @@ function isolate(on){
 }
 $('isolate').onclick=()=>isolate(!isolated)
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open)isolate(false)})
-let gauge=null,fill=0
+let gauge=null,fill=0,executionRing=null
+export function executionOrbit(ring){executionRing=ring}
 export function halo(value){gauge=value}
 function frame(now){
  const ocean=document.body.dataset.world==="reef"
@@ -137,6 +138,14 @@ function frame(now){
   if(document.body.dataset.world==="cosmos"&&n.pool.ring){
    ctx.save();ctx.translate(n.x,n.y);ctx.rotate(-16*Math.PI/180)
    ctx.strokeStyle="#bfdcff99";ctx.lineWidth=1.3;ctx.beginPath();ctx.ellipse(0,0,1.7*n.r,.44*n.r,0,Math.PI,2*Math.PI);ctx.stroke();ctx.restore()
+  }
+  if(!ocean&&i===active&&executionRing){
+   ctx.save();ctx.translate(n.x,n.y);ctx.rotate(.32);ctx.lineWidth=2.5
+   executionRing.forEach((point,k)=>{
+    ctx.strokeStyle=!point?'#b6c9e488':point.change>0?'#45ffcc':point.change<0?'#ff779d':'#ffdf86'
+    ctx.setLineDash(point?[]:[3,5]);ctx.beginPath()
+    ctx.ellipse(0,0,1.95*n.r,.64*n.r,0,Math.PI+k*Math.PI/6+.03,Math.PI+(k+1)*Math.PI/6-.03);ctx.stroke()
+   });ctx.restore()
   }
   const {x,y,r,pool}=n
   n.flow=(n.flow??i*1.82)+(paused?0:dt)*(.36+.081*Math.log2(1+Math.max(0,pool.swaps||0)))
