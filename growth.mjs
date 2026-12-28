@@ -1,7 +1,9 @@
+const proKinds=['pro_portal_view','pro_portal_open','pro_comparison_view','pro_enter','pro_return','pro_ring_explore','pro_checkout']
 const id=x=>typeof x==='string'&&/^[0-9a-f]{32}$/.test(x)
 export function validUsage(m){
  if(!m||Object.keys(m).length!==7||!id(m.id)||!['public','internal','automated'].includes(m.group)||
  !['global','kr','sg','pk'].includes(m.edition)||!['SOL','JitoSOL','JUP','BONK','USDC','XSGD','TX'].includes(m.asset))return false
+ if(proKinds.includes(m.kind))return m.pool===''&&m.visitor===''
  if(m.kind==='sphere')return m.visitor===''&&typeof m.pool==='string'&&(m.asset==='TX'?/^(ask|bid)\d{1,22}(\.\d{1,22})?$/:/^[1-9A-HJ-NP-Za-km-z]{32,44}$/).test(m.pool)
  return m.pool===''&&(m.kind==='view'&&(m.visitor===''||id(m.visitor))||m.kind==='consent'&&id(m.visitor))
 }
@@ -24,6 +26,8 @@ export function growth(sql,today){
  SELECT events.*,coalesce(browsers,0) AS uniques,coalesce(returningCount,0) AS repeats
  FROM events LEFT JOIN visits USING(cohort,label) ORDER BY views DESC`,from,today,from,today).toArray()
  return {countries:aggregate('country'),editions:aggregate('edition'),overall:aggregate("'All'"),
+ pro:sql.exec("SELECT cohort,kind,count(*) AS hits FROM usage_v1 WHERE day BETWEEN ? AND ? AND substr(kind,1,4)='pro_' GROUP BY cohort,kind",from,today).toArray().filter(r=>proKinds.includes(r.kind)),
  spheres:sql.exec(`SELECT cohort,asset,pool,count(*) AS picks FROM usage_v1 WHERE day BETWEEN ? AND ? AND kind='sphere'
  GROUP BY cohort,asset,pool ORDER BY picks DESC,asset,pool LIMIT 300`,from,today).toArray()}
 }
+

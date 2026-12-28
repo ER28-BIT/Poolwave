@@ -1,4 +1,4 @@
-const key='poolwave-worlds-3'
+const key='poolwave-worlds-4'
 self.addEventListener('install',e=>e.waitUntil(caches.open(key).then(cache=>cache.addAll(['./','app.js','style.css','worlds.css','network.css','position.css','reef.webp','cosmos.webp','king.webp','surfer.webp','body.woff2','mono.woff2','manifest.webmanifest','icon192.png','icon512.png',...[1,2,3,4,5].map(n=>'gem'+n+'.webp'),...['SOL','JitoSOL','USDC','JUP','BONK'].map(t=>'data/'+t+'.json')]))))
 self.addEventListener('fetch',e=>{
  const url=new URL(e.request.url)

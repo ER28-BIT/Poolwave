@@ -1,5 +1,5 @@
 import {orbitSVG,describe} from './rings.mjs'
-import {liquid,filaments} from './currents.js'
+import {liquid,filaments,bubble} from './currents.js'
 import {atmosphere,guide,react} from './worlds.js'
 import {activityStats} from './activity.mjs'
 import {WebGLRenderer, Scene, OrthographicCamera, Mesh, SphereGeometry, MeshMatcapMaterial, TextureLoader, SRGBColorSpace} from 'three'
@@ -57,6 +57,7 @@ function layout(){
   n.r=base*(.19+.81*Math.cbrt((n.pool.activity?n.pool.swaps:n.pool.liq)/max))*(1+n.z*.38)
   if(i===1&&!mobile)n.y=Math.max(n.y,$("token").offsetTop+$("token").offsetHeight+n.r+20)
   if(i===3&&W<=1000)n.y=Math.max(n.y,$('token').offsetTop+$('token').offsetHeight+n.r+10)
+  if(i===2)n.y-=mobile?27:32
   if(focusMix&&i===active){
    n.x+=(midX-n.x)*focusMix;n.y+=(H*.47-n.y)*focusMix;n.z+=(.25-n.z)*focusMix
    n.r+=(Math.min(width*.225,H*.2)*zoom-n.r)*focusMix
@@ -120,6 +121,7 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open)isol
 let gauge=null,fill=0
 export function halo(value){gauge=value}
 function frame(now){
+ const ocean=document.body.dataset.world==="reef"
  const dt=Math.min(.05,(now-previous)/1000);previous=now
  if(!paused)clock+=dt
  focusMix+=(Number(isolated)-focusMix)*(paused?1:1-Math.exp(-12*dt))
@@ -201,10 +203,11 @@ function frame(now){
    ctx.beginPath();ctx.arc(x,y,r+7,0,7);ctx.stroke()
    ctx.setLineDash([2,7]);ctx.beginPath();ctx.arc(x,y,r+12,0,7);ctx.stroke();ctx.setLineDash([])
   }
-  if(!renderer&&textures[i].naturalWidth)ctx.drawImage(textures[i],x-r,y-r,r*2,r*2)
-  if(!renderer)filaments(ctx,x,y,r,n.flow)
+  if(ocean)bubble(ctx,x,y,r,n.flow,colors[i])
+  else if(!renderer&&textures[i].naturalWidth)ctx.drawImage(textures[i],x-r,y-r,r*2,r*2)
+  if(!renderer&&!ocean)filaments(ctx,x,y,r,n.flow)
  }
- if(renderer){
+ if(renderer&&!ocean){
   scene.children.forEach((mesh,i)=>{
    const n=nodes[i];mesh.visible=!!n&&(!isolated||i===active)
    if(n){mesh.userData.flow.value=n.flow??0;mesh.position.set(n.x,H-n.y,n.z*500);mesh.scale.setScalar(n.r)}

@@ -1,3 +1,4 @@
+import {install,transformOrbs} from './preview.js'
 import {describe} from './rings.mjs'
 import {mascot,oceanLife} from './wildlife.js'
 const space=document.getElementById('space')
@@ -52,14 +53,15 @@ function asset(file){return window.localAssets?.[file]??file}
 function setWorld(next){
  pro=next
  document.body.dataset.world=pro?'cosmos':'reef'
- portal.textContent=pro?'Ocean':'Poolwave Pro'
+ portal.textContent=pro?'Ocean':'Free Pro preview'
  portal.title=pro?'Return to the ocean':'Explore the space theme'
  penguin.firstChild.src=asset(pro?'surfer.webp':'king.webp')
 }
 try{pro=localStorage.getItem('poolwave.world')==='cosmos'}catch{}
 setWorld(pro)
 for(const name of ['reef','cosmos','king','surfer'])new Image().src=asset(name+'.webp')
-portal.onclick=async()=>{
+const arrived=install(portal,travel,()=>selected)
+async function travel(){
  if(crossing)return
  crossing=true
  closeTip()
@@ -80,6 +82,7 @@ portal.onclick=async()=>{
     tunnel.append(spark)
    }
    document.body.append(screen)
+   transformOrbs(screen,next)
    // Commit the world only when the camera has passed the threshold.
    const camera=tunnel.animate([
     {transform:'scale(.38)',opacity:0},
@@ -93,6 +96,7 @@ portal.onclick=async()=>{
   if(screen.isConnected)await screen.animate([{opacity:1},{opacity:0}],{duration:360,fill:'forwards'}).finished
  }finally{
   screen.remove()
+  arrived(pro)
   crossing=false
   try{localStorage.setItem('poolwave.world',document.body.dataset.world)}catch{}
  }

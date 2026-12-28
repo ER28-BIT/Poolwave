@@ -26,3 +26,19 @@ test('server country only and no self-reported conversions',async()=>{
  assert.equal((await collect(req,{DISCOVERY:{getByName:()=>({usage:(_,c)=>cc=c})}},true)).status,204)
  assert.equal(cc,'SG')
 })
+
+test('Pro events are anonymous, deduplicated, segmented and cannot report purchases',()=>{
+ const db=new DatabaseSync(':memory:')
+ const sql={exec:(s,...p)=>({toArray:()=>db.prepare(s).all(...p),...(!s.startsWith('SELECT')&&!s.startsWith('WITH')?db.prepare(s).run(...p):{})})}
+ init(sql)
+ const pro={...m,visitor:'',kind:'pro_enter'}
+ assert(validUsage(pro))
+ for(const kind of ['pro_research_settled','pro_research_offer','pro_paid'])assert(!validUsage({...pro,kind}))
+ assert(!validUsage({...pro,visitor:m.visitor}))
+ for(const [i,group] of ['internal','public','automated'].entries()){
+  for(let j=0;j<2;j++)record(sql,1,{...pro,group,id:String(i).repeat(32)},'XX')
+ }
+ assert.deepEqual(growth(sql,30).pro.map(r=>r.hits),[1,1,1])
+ assert.equal(growth(sql,31).pro.length,0)
+ db.close()
+})

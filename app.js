@@ -1,3 +1,4 @@
+import {count} from './preview.js'
 import {attachRings,describe,orbitSVG,ringDetails} from './rings.mjs'
 import {react} from './worlds.js'
 import {position} from './position.js'
@@ -162,7 +163,7 @@ function select(i){
  const ring=p.ring??Array(6).fill(null)
  const readout=$("ringReadout")
  readout.innerHTML=orbitSVG(ring)+"<span>Reserve history · "+describe(ring[5])+"<small>"+ring.filter(Boolean).length+" of 6 intervals · Ring guide ↗</small></span>"
- readout.onclick=()=>modal("Reserve history",ringDetails(ring))
+ readout.onclick=()=>{count("pro_ring_explore");modal("Reserve history",ringDetails(ring))}
  $('details').hidden=false
  $('isolate').hidden=false
  $('report').hidden=$('routes').hidden=replay||['USDC','XSGD'].includes(symbol)||location.protocol==='file:'

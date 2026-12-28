@@ -78,12 +78,13 @@ updateAssessmentLink();
         ['100','500','1000','2000'].includes(positionUsd)
       action.hidden=!valid
       if(!valid){action.removeAttribute('href');return}
-      action.href='https://stakelens-billing.onrender.com/checkout#'+new URLSearchParams({asset,positionUsd,source:'poolwave'})
+      action.href='https://stakelens-billing.onrender.com/checkout#'+new URLSearchParams({asset,positionUsd,source:document.body.dataset.world==='cosmos'&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1'?'poolwave_pro':'poolwave'})
       action.textContent=asset+' · '+size.textContent+(title.textContent.includes('시뮬레이션')?
         ' 무료 미리보기 · 서명된 보고서 0.02 USDC ↗':
         ' free preview · Signed report 0.02 USDC ↗')
     }
     const observer=new MutationObserver(refreshResearch)
+    observer.observe(document.body,{attributes:true,attributeFilter:['data-world']})
     for(const node of [title,size])observer.observe(node,{childList:true,subtree:true,characterData:true})
     observer.observe(panel,{attributes:true,attributeFilter:['hidden']})
     refreshResearch()

@@ -35,3 +35,27 @@ export function filaments(c,x,y,r,t){
  }
  c.restore()
 }
+// Transparent film, specular glints and a cluster of tiny foam cells.
+export function bubble(c,x,y,r,t,tint){
+ c.save();c.translate(x,y);c.scale(r,r)
+ const film=c.createRadialGradient(-.14,-.19,.08,0,0,1)
+ for(const [at,color] of [[0,'#d7ffff16'],[.54,'#60d8ff1c'],[.77,tint+'46'],[.89,'#16447885'],[.964,'#adfffec2'],[1,'#f8fcff']])film.addColorStop(at,color)
+ c.fillStyle=film;c.beginPath();c.arc(0,0,1,0,7);c.fill()
+ c.globalCompositeOperation='screen'
+ for(let i=0;i<5;i++){
+  c.strokeStyle=['#ffd5fc','#9aeaff','#ffffff','#fff4b9',tint][i]
+  c.globalAlpha=.7;c.lineWidth=.026+i*.004
+  const a=i*1.31+t*.08
+  c.beginPath();c.arc(0,0,.93,a,a+.52);c.stroke()
+ }
+ c.globalAlpha=.85;c.fillStyle='white'
+ c.beginPath();c.ellipse(-.38,-.65,.27,.076,-.5,0,7);c.fill()
+ c.beginPath();c.arc(-.68,-.4,.059,0,7);c.fill()
+ c.globalAlpha=.42;c.beginPath();c.ellipse(.29,.71,.33,.06,-.42,0,7);c.fill()
+ for(let i=0;i<16;i++){
+  const a=1.05+i*.084+.09*Math.sin(t+i),d=.72+.1*Math.cos(i*7+t)
+  c.beginPath();c.arc(d*Math.cos(a),d*Math.sin(a),.015+.029*(1+Math.sin(i*9)),0,7)
+  c.strokeStyle='#dcffff';c.lineWidth=.012;c.stroke()
+ }
+ c.restore()
+}
