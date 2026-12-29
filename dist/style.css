@@ -141,3 +141,9 @@ dialog{width:min(460px,92vw);background:#101629}dialog::backdrop{background:#010
  padding:12px 14px;text-align:center;text-decoration:none;font:700 14px/1.45 Manrope,sans-serif
 }
 #reports .previewCheckout:hover,#paidResearch:hover{background:#dcfff9}
+
+#changeResearch{border-block:1px solid #b3a0ff45;padding:12px 0;margin:12px 0}
+#changeResearch strong{font-size:14px;color:#fff}
+#changeResearch select{font:inherit;color:white;background:#15152e;border:1px solid #9386c8;border-radius:9px;padding:9px;margin-left:6px}
+#executionHistory #changeBuy{display:block;text-align:center;padding:12px;background:#8af5e1;color:#09172c;font:700 13px Manrope,sans-serif;border-radius:10px;margin:9px 0;text-decoration:none}
+#changeResearch small{display:block;font-size:12px;line-height:1.5;color:#d4d3fa}
