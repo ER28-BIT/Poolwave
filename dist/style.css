@@ -147,3 +147,8 @@ dialog{width:min(460px,92vw);background:#101629}dialog::backdrop{background:#010
 #changeResearch select{font:inherit;color:white;background:#15152e;border:1px solid #9386c8;border-radius:9px;padding:9px;margin-left:6px}
 #executionHistory #changeBuy{display:block;text-align:center;padding:12px;background:#8af5e1;color:#09172c;font:700 13px Manrope,sans-serif;border-radius:10px;margin:9px 0;text-decoration:none}
 #changeResearch small{display:block;font-size:12px;line-height:1.5;color:#d4d3fa}
+#reports details{margin:10px 0;border:1px solid #395071;border-radius:12px;padding:10px;background:#19243c}
+#reports summary{cursor:pointer;color:#96f1ff;font-weight:600;padding:5px}
+#reports dl{display:grid;grid-template-columns:1fr auto;gap:8px}
+#reports dd{text-align:right;margin:0;color:#8ff7df}
+#reports input{display:block;width:100%;min-width:0;border:1px solid #627195;background:#0c1428;color:white;padding:9px;margin:4px 0 10px;border-radius:8px}

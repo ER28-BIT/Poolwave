@@ -1,5 +1,5 @@
 import {interest} from './interest.js'
-import {mainnetOffers,AUDIT_DM,BILLING} from './mainnet.mjs'
+import {mainnetOffers,BILLING} from './mainnet.mjs'
 import tokens from './dist/tokens.json'
 export function reports(symbol,modal,initial=1000,source='pool'){
  const {track,internal}=interest(symbol,source)
@@ -8,18 +8,26 @@ export function reports(symbol,modal,initial=1000,source='pool'){
  const supported=['SOL','JitoSOL','BONK','JUP'].includes(symbol)
  const campaign=document.body.dataset.world==='cosmos'&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1'?'poolwave_pro':'poolwave'
  const checkout=BILLING+'/checkout#'+new URLSearchParams({asset:symbol,positionUsd:size,source:campaign})
- const links=offers.map(o=>`<a class="mainnetOffer" data-offer="${o.id}" href="${o.url.replaceAll('&','&amp;')}" target="_blank" rel="noopener"><span>${o.title}<br><small>${o.note}</small></span><b>Open ↗</b></a>`).join('')
+ const links=offers.map(o=>`<label>${o.title}<input readonly aria-label="${o.id} API URL" value="${o.url.replaceAll('&','&amp;')}"></label>`).join('')
  modal('Research Report · '+symbol,`
- <div id="reports"><p class="sandbox">Mainnet · live StakeLens routes ${internal?'· Internal test':''}</p>
- ${supported?`<a class="previewCheckout" href="${checkout.replaceAll('&','&amp;')}" target="_blank" rel="noopener noreferrer">Preview $${size.toLocaleString('en-US')} of ${symbol} free ↗</a>
- <p>See the liquidity verdict first. For 0.02 USDC, get estimated slippage and a signed receipt. Pay with desktop Phantom on Solana or Base. No trade. The pool may differ.</p>`:''}
- <p>Agent tools · Open x402 terms or a sample without paying.</p>
- <div id="mainnetOffers">${links}
- <a class="mainnetOffer" data-offer="audit" href="${AUDIT_DM}" target="_blank" rel="noopener"><span>Concierge Exit Audit · $249<br><small>Human review for token teams. DM EXIT to @salomouf on X; first check free.</small></span><b>DM ↗</b></a></div>
- <small>We count panel opens and agent link clicks by asset, size and entry point for 30 days. A random code groups actions in this panel only. No wallet is collected.</small></div>`)
- const preview=document.querySelector('#reports .previewCheckout')
- if(preview)preview.onclick=()=>{
+ <div id="reports"><p class="sandbox">StakeLens · Mainnet ${internal?'· Internal test':''}</p>
+ ${supported?`<a class="previewCheckout" data-offer="exit" href="${checkout.replaceAll('&','&amp;')}">Preview $${size.toLocaleString('en-US')} of ${symbol} free →</a>
+ <p>See the liquidity verdict first. A signed exit report with estimated slippage costs 0.02 USDC. The pool may differ.</p>`:''}
+ <div id="mainnetOffers">
+ ${symbol==='SOL'?`<a data-offer="sizing" href="${BILLING}/checkout#product=sizing"><span>Signed SOL sizing · 0.05 USDC<br><small>See how much SOL $1,000 represents at the reference price.</small></span><b>Review →</b></a>`:''}
+ </div>
+ <p>Review terms free. Payment requires your approval in desktop Phantom on Solana or Base. No trade.</p>
+ <details class="sampleReport"><summary>View a free sample exit report</summary>
+ <p>Synthetic example · SOL / USDC · No live quote</p>
+ <dl><dt>Position</dt><dd>$2,500</dd><dt>Pool liquidity</dt><dd>$1,000,000</dd><dt>Estimated slippage</dt><dd>0.4975%</dd><dt>24h volume</dt><dd>$500,000</dd></dl>
+ <small>Illustrative reserve model. Actual execution may differ.</small></details>
+ <details><summary>API links for agents</summary><p>Select a URL to copy it into an x402 client. Paid endpoints return payment terms before purchase.</p>${links}</details>
+ <small>Panel opens and link clicks are counted for 30 days. Poolwave collects no wallet here.</small></div>`)
+ const panel=document.getElementById('reports')
+ for(const field of panel.querySelectorAll('input'))field.onclick=()=>field.select()
+ panel.querySelector('.sampleReport').ontoggle=e=>{if(e.target.open)track('outbound','mainnet-sample',size)}
+ for(const a of panel.querySelectorAll('a[data-offer]'))a.onclick=()=>{
   if(campaign==='poolwave_pro')window.dispatchEvent(new CustomEvent('pw-pro',{detail:'pro_checkout'}))
+  track('outbound','mainnet-'+a.dataset.offer,a.dataset.offer==='sizing'?1000:size)
  }
- for(const a of document.querySelectorAll('.mainnetOffer'))a.onclick=()=>track('outbound','mainnet-'+a.dataset.offer,size)
 }
