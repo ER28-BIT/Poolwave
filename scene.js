@@ -43,11 +43,12 @@ function resize(){
  }
 }
 const positions=[[0,0],[-.252,-.21],[.258,.21],[.219,-.287],[-.249,.241]]
+const txPositions=[[0,-.035],[-.238,-.15],[.23,.075],[.18,-.265],[-.217,.177]]
 function layout(){
  const mobile=W<=760, base=Math.min(width*(mobile?.13:.106),H*(mobile?.106:.146))*zoom
  const max=Math.max(...nodes.map(n=>n.pool.activity?n.pool.swaps:n.pool.liq),1)
  for(const [i,n] of nodes.entries()){
-  let [dx,dy]=positions[i]
+  let [dx,dy]=(n.pool.dex==="TX DEX"?txPositions:positions)[i]
   if(mobile){dx*=1.24;dy*=.91}
   const depth=i===0?0:(i%2?-.11:.13)
   const turn=dx*Math.cos(angle)+depth*Math.sin(angle)
@@ -300,4 +301,3 @@ export function playback(icon){
 }
 window.addEventListener('resize',resize)
 resize();requestAnimationFrame(frame)
-

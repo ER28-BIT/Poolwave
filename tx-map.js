@@ -16,7 +16,7 @@ export function txMap(modal){
  <div class="switch"><button id="explore">Explore</button><button id="simulate">Simulate</button><a id="depth">Depth ↗</a></div>
  <div class="switch"><button id="bids">Bids · Sell TX</button><button id="asks">Asks · Buy TX</button></div>
  <div id="stamp" role="status"></div>
- <section id="trade">
+ <section id="txTrade">
  <label for="txSize">Position size in TX</label><input id="txSize" inputmode="decimal" maxlength="25" value="1000">
  <div class="switch" id="presets"><button data-q="100">100</button><button data-q="1000">1K</button><button data-q="10000">10K</button><button data-q="100000">100K</button></div>
  <strong id="total"></strong><div id="fill" aria-live="polite"></div>
@@ -122,7 +122,7 @@ export function txMap(modal){
   $('depth').href='/tx?view=table&market=TX-USTX&'+params
   const url='/?token=TX&'+params+(trading?'&view=simulate':'')
   if(location.search!==url.slice(1))history.replaceState(null,'',url)
-  $('trade').hidden=!trading
+  $('txTrade').hidden=!trading
   $('explain').hidden=trading
   $('simulate').setAttribute('aria-pressed',String(trading))
   $('explore').setAttribute('aria-pressed',String(!trading))
