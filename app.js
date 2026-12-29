@@ -222,7 +222,7 @@ function select(i){
  position(symbol,p,ko,!replay&&location.protocol!=='file:')
  track(p,live)
  show(pools,i,choosePool,compact)
- renderHistory(p,{replay})
+ renderHistory(p,{replay,symbol})
  const key=symbol+p.id, prior=candles.get(key)
  plot(replay?null:(!live||Date.now()-prior?.at<300000)?prior?.list:null,p)
  clearTimeout(historyTimer)

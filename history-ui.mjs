@@ -38,8 +38,19 @@ export function model(data,pool,now=Date.now()){
  return {ring,metrics,latest:latest?.time,stale:!latest||now-latest.time>90*60000,covered:window.length,longest:longest*30}
 }
 export function installHistory(panel,decorate=()=>{}){
- let selected,replaying=false,cached=null,loaded=0,pending
+ let asset,selected,replaying=false,cached=null,loaded=0,pending
  const el=id=>panel.querySelector('#'+id)
+ const change=el('changeResearch'),size=el('changeSize'),buy=el('changeBuy')
+ function updateOffer(){
+  change.hidden=panel.hidden||asset!=='SOL'
+  buy.removeAttribute('href')
+  if(change.hidden||!['10','50','100'].includes(size.value))return
+  const params=new URLSearchParams({product:'change',sizeSol:size.value})
+  if(!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1')params.set('source','poolwave_pro')
+  buy.href='https://stakelens-billing.onrender.com/checkout#'+params
+ }
+ size.onchange=updateOffer
+ buy.onclick=()=>window.dispatchEvent(new CustomEvent('pw-pro',{detail:'pro_checkout'}))
  const jump=el('historyPosition'),range=document.getElementById('positionRange')
  if(jump)jump.onclick=()=>{
   if(!range||!range.getClientRects().length)return
@@ -51,6 +62,7 @@ export function installHistory(panel,decorate=()=>{}){
  function paint(){
   const pro=document.body.dataset.world==='cosmos'
   panel.hidden=!pro||replaying||!selected
+  updateOffer()
   decorate(null)
   if(panel.hidden)return
   const venue=venues[selected.id],status=el('executionHistoryStatus')
@@ -90,5 +102,5 @@ export function installHistory(panel,decorate=()=>{}){
  new MutationObserver(refresh).observe(document.body,{attributes:true,attributeFilter:['data-world']})
  document.addEventListener('visibilitychange',refresh)
  setInterval(refresh,60000)
- return (p,{replay=false}={})=>{selected=p;replaying=replay;void refresh()}
+ return (p,{replay=false,symbol}={})=>{asset=symbol;selected=p;replaying=replay;void refresh()}
 }
