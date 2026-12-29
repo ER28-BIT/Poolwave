@@ -135,3 +135,9 @@ dialog{width:min(460px,92vw);background:#101629}dialog::backdrop{background:#010
 #mainnetOffers a{text-decoration:none}#mainnetOffers small{color:#bdc7de}
 
 #executionHistory{margin:12px 0;padding:12px;border:1px solid #635b8e;border-radius:14px;background:#17162d;color:#ebebff;font-size:12px}#executionHistory h2{font-size:15px;margin:0 0 6px}#executionHistory p{margin:6px 0;line-height:1.45}#executionHistory table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right}#executionHistory th,#executionHistory td{padding:5px 2px;border-bottom:1px solid #4c486b}#executionHistory th:first-child,#executionHistory td:first-child{text-align:left}#executionHistoryRing{height:35px;overflow:hidden;position:relative}#executionHistoryRing .historyRing{position:absolute;width:112px;height:112px;left:calc(50% - 56px);top:-38px}#executionHistory a{color:#83e9dd}#executionHistory[hidden],#executionHistoryData[hidden]{display:none!important}
+
+#reports .previewCheckout,#paidResearch:not([hidden]){
+ display:block;background:var(--mint);color:#072333!important;border-radius:12px;
+ padding:12px 14px;text-align:center;text-decoration:none;font:700 14px/1.45 Manrope,sans-serif
+}
+#reports .previewCheckout:hover,#paidResearch:hover{background:#dcfff9}
