@@ -154,7 +154,8 @@ $('now').onclick=()=>{
  render(frames().at(-1),false)
  refresh()
 }
-$('report').onclick=()=>reports(symbol,modal)
+$('report').onclick=()=>reports(symbol,modal,$('positionLab').hidden?1000:
+ Number($('positionValue').textContent.replace(/[$,]/g,'')))
 $('executionMode').onclick=$('routes').onclick=()=>openLens(symbol,modal)
 function choosePool(i){
  pinned=null
@@ -433,4 +434,3 @@ document.addEventListener('visibilitychange',()=>{
 })
 
 }
-
