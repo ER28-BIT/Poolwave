@@ -14,7 +14,7 @@ export function reports(symbol,modal,initial=1000,source='pool'){
  ${supported?`<a class="previewCheckout" data-offer="exit" href="${checkout.replaceAll('&','&amp;')}">Preview $${size.toLocaleString('en-US')} of ${symbol} free →</a>
  <p>See the liquidity verdict first. A signed exit report with estimated slippage costs 0.02 USDC. The pool may differ.</p>`:''}
  <div id="mainnetOffers">
- ${symbol==='SOL'?`<a data-offer="sizing" href="${BILLING}/checkout#product=sizing"><span>Signed SOL sizing · 0.05 USDC<br><small>See how much SOL $1,000 represents at the reference price.</small></span><b>Review →</b></a>`:''}
+ ${symbol==='SOL'?`<a data-offer="sizing" href="${BILLING}/checkout#product=sizing&amp;source=${campaign}"><span>Signed SOL sizing · 0.05 USDC<br><small>See how much SOL $1,000 represents at the reference price.</small></span><b>Review →</b></a>`:''}
  </div>
  <p>Review terms free. Payment requires your approval in desktop Phantom on Solana or Base. No trade.</p>
  <details class="sampleReport"><summary>View a free sample exit report</summary>
