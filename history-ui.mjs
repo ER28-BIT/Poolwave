@@ -42,9 +42,17 @@ export function installHistory(panel,decorate=()=>{}){
  const el=id=>panel.querySelector('#'+id)
  const change=el('changeResearch'),size=el('changeSize'),buy=el('changeBuy')
  function updateOffer(){
-  change.hidden=panel.hidden||asset!=='SOL'
+  change.hidden=panel.hidden||asset!=='SOL'||!supportsHistory(selected?.id)
+  const guide=el('watchGuide')
+  guide?.removeAttribute('href')
+  if(change.hidden&&el('positionWatch'))el('positionWatch').open=false
   buy.removeAttribute('href')
   if(change.hidden||!['10','50','100'].includes(size.value))return
+  if(guide){
+   guide.href='https://github.com/ER28-BIT/stakelens-mcp/blob/main/examples/watch.md#'+size.value+'-sol'
+   guide.textContent='Set up '+size.value+' SOL monitoring ↗'
+   el('watchScope').textContent='Check '+size.value+' SOL on Raydium and Orca every 30 minutes. Review the optional 0.05 USDC report when modeled impact moves by 5 bps or more.'
+  }
   const params=new URLSearchParams({product:'change',sizeSol:size.value})
   if(!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1')params.set('source','poolwave_pro')
   buy.href='https://stakelens-billing.onrender.com/checkout#'+params
