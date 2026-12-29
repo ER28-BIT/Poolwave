@@ -14,4 +14,3 @@ export function mainnetOffers(symbol,mint,size=1000){
    url:BILLING+'/research/v1/public/sizing?'+new URLSearchParams({mint})})
  return offers
 }
-export const AUDIT_DM='https://x.com/salomouf'
