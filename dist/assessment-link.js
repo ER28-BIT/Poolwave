@@ -68,7 +68,12 @@ updateAssessmentLink();
 {
   const panel=document.getElementById('positionLab')
   const action=document.getElementById('paidResearch')
-  if(panel && action){
+  const offer=document.getElementById('paidResearchOffer')
+  const headline=document.getElementById('paidResearchTitle')
+  const meta=document.getElementById('paidResearchMeta')
+  const help=document.getElementById('paidResearchHelp')
+  const agent=document.getElementById('paidResearchAgent')
+  if(panel && action && offer && headline && meta && help && agent){
     const title=document.getElementById('positionTitle')
     const size=document.getElementById('positionValue')
     function refreshResearch(){
@@ -76,12 +81,14 @@ updateAssessmentLink();
       const positionUsd=size.textContent.replace(/[$,]/g,'')
       const valid=!panel.hidden && ['SOL','JitoSOL','JUP','BONK'].includes(asset) &&
         ['100','500','1000','2000'].includes(positionUsd)
-      action.hidden=!valid
+      action.hidden=offer.hidden=!valid
       if(!valid){action.removeAttribute('href');return}
       action.href='https://stakelens-billing.onrender.com/checkout#'+new URLSearchParams({asset,positionUsd,source:document.body.dataset.world==='cosmos'&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1'?'poolwave_pro':'poolwave'})
-      action.textContent=asset+' · '+size.textContent+(title.textContent.includes('시뮬레이션')?
-        ' 무료 미리보기 · 서명된 보고서 0.02 USDC ↗':
-        ' · Preview free ↗ · Signed report 0.02 USDC · Pool may differ')
+      const ko=title.textContent.includes('시뮬레이션')
+      headline.textContent=ko?'서명된 매도 보고서 · 0.02 USDC':'Get signed exit report · 0.02 USDC'
+      meta.textContent=asset+' · '+size.textContent+(ko?' · 무료 미리보기 ↗':' · Preview free ↗')
+      help.textContent=ko?'브라우저 결제는 데스크톱 Phantom에서 승인해야 합니다. 기준 풀이 다를 수 있습니다.':'Desktop Phantom to pay in browser. Reference pool may differ.'
+      agent.textContent=ko?'에이전트를 위한 x402 구매 가이드 ↗':'Using an agent? x402 buyer guide ↗'
     }
     const observer=new MutationObserver(refreshResearch)
     observer.observe(document.body,{attributes:true,attributeFilter:['data-world']})
