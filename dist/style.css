@@ -141,6 +141,14 @@ dialog{width:min(460px,92vw);background:#101629}dialog::backdrop{background:#010
  padding:12px 14px;text-align:center;text-decoration:none;font:700 14px/1.45 Manrope,sans-serif
 }
 #reports .previewCheckout:hover,#paidResearch:hover{background:#dcfff9}
+#paidResearchOffer[hidden]{display:none}
+#paidResearchOffer{margin-top:10px}
+#paidResearchTitle,#paidResearchMeta{display:block}
+#paidResearchTitle{font-size:14px;font-weight:800}
+#paidResearchMeta{margin-top:3px;font-size:12px;font-weight:650}
+#paidResearchHelp{display:block;margin:7px 2px 0;color:#c9d5e5;font-size:11px;line-height:1.4}
+#paidResearchAgent{display:inline-flex;align-items:center;min-height:36px;margin:2px 2px 0;color:var(--mint);font-size:12px;line-height:1.4;text-decoration:underline}
+
 
 #changeResearch{border-block:1px solid #b3a0ff45;padding:12px 0;margin:12px 0}
 #changeResearch strong{font-size:14px;color:#fff}
