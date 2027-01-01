@@ -59,8 +59,14 @@ test('origin checks, secure cookie, recovery code, exact Solana Pay request and 
  cookie=restored.headers.get('set-cookie').split(';')[0]
  assert.equal((await access('order',{},async()=>Response.json({}))).status,503)
  clock+=9000
+ assert.equal((await access('order',{},async()=>Response.redirect('https://example.org'))).status,503)
+ clock+=9000
  const result={treasury:'FxoHpMZWQcimAMqvepa8JXfEig3xaGcWcuWPuFWm77vt',mint:'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',paid:null}
- const get=async()=>Response.json(result)
+ const get=async(url,init)=>{
+  assert.equal(url,'https://stakelens.onrender.com/poolwave/v1/check')
+  assert.equal(init.redirect,'manual')
+  return Response.json(result)
+ }
  const offer=await (await access('order',{},get)).json()
  assert(offer.uri.startsWith('solana:'+result.treasury+'?amount=60&spl-token='+result.mint+'&reference='))
  assert(!offer.uri.includes(key))
