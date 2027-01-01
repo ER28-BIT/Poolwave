@@ -42,11 +42,31 @@ window.addEventListener('poolwave-pick',e=>send('sphere',e.detail))
 const proKinds=['pro_portal_view','pro_portal_open','pro_comparison_view','pro_enter','pro_return','pro_ring_explore','pro_history_view','pro_offer_view','pro_checkout']
 const tierKinds=['tier_active', 'tier_enter', 'tier_members', 'tier_pro_members', 'tier_preview', 'tier_pro_preview', 'tier_unlock', 'tier_trial', 'tier_month', 'tier_year']
 // A different random event ID per step per tab. Retries reuse that event ID.
-// No common tab identifier is sent, and no browser ID accompanies price responses.
+// These tier events share no tab ID. Price responses never include a browser ID.
 const memory=new Map()
 const prefix='pw.tiers.1.'+group+'.'
 function read(k){try{return sessionStorage.getItem(prefix+k)||memory.get(k)}catch{return memory.get(k)}}
 function write(k,v){memory.set(k,v);try{sessionStorage.setItem(prefix+k,v)}catch{}}
+// Sign-in attempts use a separate tab ID so reopening a wallet picker after
+// a cancellation does not inflate the number of tabs that never complete.
+window.pwSignInMetrics=()=>{
+ if(blocked||!crypto.randomUUID)return
+ let tab=read('signinTab')
+ if(!/^[a-f0-9]{32}$/.test(tab||'')){tab=uuid();write('signinTab',tab)}
+ const id=uuid()
+ let seq=0,step=0,reason='none'
+ function mark(at,why='none'){
+  step=Math.max(at,step)
+  reason=why
+  const body=JSON.stringify({kind:'signin',group,id,tab,seq:++seq,step,reason,browser:tierOptIn?visitor:''})
+  fetch('/api/usage',{method:'POST',headers:{'Content-Type':'application/json','X-Poolwave-Event':'1'},
+   credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',keepalive:true,body}).catch(()=>{})
+ }
+ return {
+  header:group+'.'+id,mark,
+  closed(){if(reason==='none')mark(step,'dismissed')}
+ }
+}
 const pending=new Set()
 async function once(kind,key=kind){
  if(blocked||!crypto.randomUUID||pending.has(key))return false
