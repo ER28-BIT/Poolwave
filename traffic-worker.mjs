@@ -1,4 +1,4 @@
-import {passAction,initPasses,passCounts,passRequest,hasPass} from './passes.mjs'
+import {passAction,initPasses,passCounts,passRequest,hasPass,reconcile} from './passes.mjs'
 import { intelligence } from './intelligence.mjs'
 import offers from './dist/agents.json'
 import {init,record,growth} from './growth.mjs'
@@ -81,8 +81,16 @@ export class DiscoveryTotals extends DurableObject {
       PRIMARY KEY(day,run,event))`);
   }
 
-  pass(id,op,amount,proof){
-    return this.ctx.storage.transactionSync(()=>passAction(this.sql,id,op,amount,proof))
+  async earlierAlarm(at){
+    const existing=await this.ctx.storage.getAlarm()
+    if(existing===null||existing>at)await this.ctx.storage.setAlarm(at)
+  }
+
+  async pass(id,op,amount,proof){
+    const result=this.ctx.storage.transactionSync(()=>passAction(this.sql,id,op,amount,proof))
+    if(op==='order'&&result?.ref)await this.earlierAlarm(Date.now()+180000)
+    if(op==='challenge'&&result?.nonce)await this.earlierAlarm(Date.now()+300000)
+    return result
   }
 
   async usage(m,country){
@@ -110,7 +118,7 @@ export class DiscoveryTotals extends DurableObject {
     const today = Math.floor(Date.now()/dayMs);
     if (day<today-1 || day>today) throw Error('Clock mismatch');
     if (await this.ctx.storage.getAlarm() === null) {
-      await this.ctx.storage.setAlarm((today+1)*dayMs+60000);
+      await this.earlierAlarm((today+1)*dayMs+60000);
     }
     // The sender is a process, never a visitor. Retries and reordering
     // cannot count one process's cumulative increments twice.
@@ -130,13 +138,19 @@ export class DiscoveryTotals extends DurableObject {
   }
 
   async alarm() {
+    await reconcile(this.sql,fn=>this.ctx.storage.transactionSync(fn))
+    this.sql.exec('DELETE FROM pro_login WHERE issued<=?',Date.now()-300000)
+    const {due}=this.sql.exec('SELECT min(due) due FROM pro_recheck').toArray()[0]
+    if(due)await this.earlierAlarm(Math.max(Date.now()+60000,due))
+    const {issued}=this.sql.exec('SELECT min(issued) issued FROM pro_login').toArray()[0]
+    if(issued)await this.earlierAlarm(issued+300000)
     const today = Math.floor(Date.now()/dayMs);
     this.sql.exec('DELETE FROM usage_v1 WHERE day < ?',today-29);
     this.sql.exec('DELETE FROM observations WHERE day < ?',today-29);
     this.sql.exec('DELETE FROM interest WHERE day < ?',today-29);
     this.sql.exec('DELETE FROM counts WHERE day < ?',today-29);
     if (this.sql.exec('SELECT 1 FROM usage_v1 UNION ALL SELECT 1 FROM counts UNION ALL SELECT 1 FROM interest UNION ALL SELECT 1 FROM observations LIMIT 1').toArray().length) {
-      await this.ctx.storage.setAlarm((today+1)*dayMs+60000);
+      await this.earlierAlarm((today+1)*dayMs+60000);
     }
   }
 }

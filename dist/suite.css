@@ -130,19 +130,19 @@ body:has(#threshold[open]){overflow:hidden}
 #threshold .pwPrice{font:13px/1.48 Manrope,system-ui;color:#e1e8ff;margin:-4px 0 16px}
 #threshold .pwPlans{color:#a8dcff;margin:14px 0 0;font-size:14px;padding:6px}
 #threshold.tierPicker .foot{margin-top:6px}
-#proPass{color:white;padding:clamp(22px,4vw,36px);width:min(94vw,490px);max-height:92dvh;overflow:auto;border:1px solid #90ccff52;border-radius:26px;background:radial-gradient(ellipse at 100% 0,#1a4874,transparent 59%),#08152d;box-shadow:0 25px 95px #0009;font:15px/1.5 Manrope,system-ui}
-#proPass::backdrop{background:#03091acc;backdrop-filter:blur(6px)}
-#proPass small{display:block;font-size:12px;margin:14px 0;color:#a8e5fc}
-#proPass h2{font-size:29px;letter-spacing:-.04em;line-height:1.16;margin:12px 0}
-#proPass p{margin:12px 0;color:#d5e3f7}
-#proPass :is(button,a,input){box-sizing:border-box;display:block;width:100%;text-align:center;border-radius:16px;padding:12px 10px;color:white;border:1px solid #95e1ff50;background:#11284a;font:650 14px/1.45 Manrope,system-ui;margin-top:10px}
-#proPass button[hidden]{display:none}
-#proPass button:disabled{opacity:.5}
-#proPass :is(button,a):hover{border-color:#a2e8ff}
-#proPass .passClose{float:right;font-size:24px;border:0;background:none;width:38px;margin:0;padding:0}
-#proPass :is(.bright,a){background:#9cf3e7;color:#05232f}
-#proPass img{display:block;width:min(100%,248px);height:auto;image-rendering:pixelated;margin:16px auto;border-radius:10px}
-#proPass code{display:block;font-size:12px;overflow-wrap:anywhere;color:#fee0a1}
+:is(#proPass,#walletTrial){color:white;padding:clamp(22px,4vw,36px);width:min(94vw,490px);max-height:92dvh;overflow:auto;border:1px solid #90ccff52;border-radius:26px;background:radial-gradient(ellipse at 100% 0,#1a4874,transparent 59%),#08152d;box-shadow:0 25px 95px #0009;font:15px/1.5 Manrope,system-ui}
+:is(#proPass,#walletTrial)::backdrop{background:#03091acc;backdrop-filter:blur(6px)}
+:is(#proPass,#walletTrial) small{display:block;font-size:12px;margin:14px 0;color:#a8e5fc}
+:is(#proPass,#walletTrial) h2{font-size:29px;letter-spacing:-.04em;line-height:1.16;margin:12px 0}
+:is(#proPass,#walletTrial) p{margin:12px 0;color:#d5e3f7}
+:is(#proPass,#walletTrial) :is(button,a,input){box-sizing:border-box;display:block;width:100%;text-align:center;border-radius:16px;padding:12px 10px;color:white;border:1px solid #95e1ff50;background:#11284a;font:650 14px/1.45 Manrope,system-ui;margin-top:10px}
+:is(#proPass,#walletTrial) button[hidden]{display:none}
+:is(#proPass,#walletTrial) button:disabled{opacity:.5}
+:is(#proPass,#walletTrial) :is(button,a):hover{border-color:#a2e8ff}
+:is(#proPass,#walletTrial) .passClose{float:right;font-size:24px;border:0;background:none;width:38px;margin:0;padding:0}
+:is(#proPass,#walletTrial) :is(.bright,a){background:#9cf3e7;color:#05232f}
+:is(#proPass,#walletTrial) img{display:block;width:min(100%,248px);height:auto;image-rendering:pixelated;margin:16px auto;border-radius:10px}
+:is(#proPass,#walletTrial) code{display:block;font-size:12px;overflow-wrap:anywhere;color:#fee0a1}
 #observatory .pwDemand:not(:empty){display:flex;gap:9px;align-items:center;flex-wrap:wrap;width:fit-content;border:1px solid #a7cdff50;background:#0b1c39ed;border-radius:19px;padding:11px 16px;margin-top:14px;font:600 14px/1.45 Manrope,system-ui}
 #observatory .pwDemand small{display:block;color:#b0cbe9;font:12px/1.45 Manrope,system-ui}
 #observatory .pwDemand button{padding:8px 16px;border-radius:22px;background:#18375c;color:white;border:1px solid #86bdff75;font-size:13px}
