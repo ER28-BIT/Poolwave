@@ -1,3 +1,5 @@
+import {active,ready} from './access.js'
+import {count} from './preview.js'
 import {install,transformOrbs} from './preview.js'
 import {supportsHistory} from './history-ui.mjs'
 import {describe} from './rings.mjs'
@@ -36,7 +38,7 @@ function explain(auto){
  insight.replaceChildren(heading,document.createTextNode(line+(auto?'':' '+note)+(pro&&p.ring?' Reserves · '+describe(p.ring[5]):'')))
  if(!auto&&supportsHistory(p.id)){
   const cue=document.createElement('div')
-  cue.textContent=pro?'See Execution history in live mode to compare 10, 50 and 100 SOL.':'Open the golden door for free 48-hour exit history.'
+  cue.textContent=pro?'See Execution history in live mode to compare 10, 50 and 100 SOL.':'Try Pro for seven days to explore 48-hour exit history.'
   cue.style.color='#8affea'
   insight.append(cue)
  }
@@ -70,12 +72,20 @@ function setWorld(next){
  portal.title=pro?'Return to the ocean':'Explore the space theme'
  penguin.firstChild.src=asset(pro?'surfer.webp':'king.webp')
 }
-try{pro=localStorage.getItem('poolwave.world')==='cosmos'}catch{}
-setWorld(pro)
+setWorld(false)
+ready.then(()=>{
+ try{
+  if(active()&&localStorage.getItem('poolwave.world')==='cosmos'&&!pro&&!crossing){
+   setWorld(true)
+   count('pro_enter');count('pro_return');count('tier_active')
+  }
+ }catch{}
+})
+window.addEventListener('pw-expired',()=>{if(pro)setWorld(false)})
 for(const name of ['reef','cosmos','king','surfer'])new Image().src=asset(name+'.webp')
 const arrived=install(portal,travel,()=>selected)
 async function travel(){
- if(crossing)return
+ if(crossing||(!pro&&!active()))return
  crossing=true
  closeTip()
  const next=!pro
@@ -191,6 +201,6 @@ export function atmosphere(c,w,h,t,stars){
 // Temporarily use the real Pro renderer without changing the saved theme.
 let restoreReef=false
 window.addEventListener('pw-focus-world',({detail})=>{
- if(detail&&!pro&&!crossing){restoreReef=true;setWorld(true)}
+ if(detail&&(detail==='members'||active())&&!pro&&!crossing){restoreReef=true;setWorld(true)}
  if(!detail&&restoreReef){restoreReef=false;setWorld(false)}
 })

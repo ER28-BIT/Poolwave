@@ -21,7 +21,11 @@ test('paired estimates expire together and preserve premiums',()=>{
 test('exit check and fixed SOL sizing are advertised for mainnet',()=>{
  assert.equal(previews.mainnet,false)
  assert.equal(previews.products.length,5)
- assert.equal(offers.mainnet.length,2)
+ assert.equal(offers.mainnet.length,3)
+ assert.equal(offers.mainnet[2].url,'https://stakelens-billing.onrender.com/research/v1/public/liquidity-change?sizeSol=50')
+ assert.equal(offers.mainnet[2].priceUSDC,'0.05')
+ assert.equal(offers.mainnet[2].sample,offers.free.liquidityChangeSample)
+ assert.equal(offers.free.liquidityChangeSample,'https://stakelens-billing.onrender.com/research/v1/public/liquidity-change/sample')
  assert.equal(offers.mainnet[0].priceUSDC,'0.02')
  assert.match(offers.mainnet[0].url,/\/research\/v1\/public\/exit\?mint=/)
  assert.equal(offers.mainnet[1].priceUSDC,'0.05')

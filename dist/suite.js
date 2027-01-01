@@ -98,7 +98,7 @@ function members(){
 
  },chosen)
 }
-function toggle(){unlocked=!unlocked;document.getElementById('pwUnlock').textContent=unlocked?'Reset preview':'Unlock sample';members()}
+function toggle(){unlocked=!unlocked;if(unlocked)window.dispatchEvent(new CustomEvent('pw-pro',{detail:'tier_unlock'}));document.getElementById('pwUnlock').textContent=unlocked?'Reset preview':'Unlock sample';members()}
 function poll(){
  panel('What should come first?','ADVISORY POLL  /  PREVIEW')
  note('Choose a research priority. Your response stays in this tab. No binding vote or token.')
@@ -252,6 +252,16 @@ function route(watch=false){
  settleInvite()
  const id=location.hash.slice(1)
  mode=Object.hasOwn(names,id)?id:''
+ if(id==='pro'){
+  history.replaceState(history.state,'',location.pathname+location.search)
+  window.dispatchEvent(new Event('pw-plans'))
+  return
+ }
+ if(mode&&mode!=='members'&&!window.pwAccess?.active()){
+  if(box.open)box.close()
+  window.dispatchEvent(new Event('pw-pro-gate'))
+  return
+ }
  const onboarding=mode==='members'&&!watch
  window.dispatchEvent(new CustomEvent('pw-focus-world',{detail:onboarding?'':mode}))
  if(onboarding){
@@ -285,6 +295,9 @@ function route(watch=false){
   btn(tools,'Council poll',poll)
   btn(tools,'Agent trace',trace)
   members()
+  const price=make(box,'div','pwDemand')
+  box.insertBefore(price,stage)
+  window.dispatchEvent(new CustomEvent('pw-demand',{detail:price}))
  }else if(mode==='change'){
   link(tools,'Read sample report ↗','https://stakelens-billing.onrender.com/reports/liquidity-change/sample','pwPrimary')
   link(tools,'Agent API ↗','https://stakelens.onrender.com/developers')
@@ -298,5 +311,7 @@ box.oncancel=e=>{e.preventDefault();dismiss()}
 box.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dismiss()}e.stopPropagation()})
 window.addEventListener('hashchange',()=>route())
 window.addEventListener('pw-watchlist',()=>route(true))
-if(location.hash)route()
+window.addEventListener('pw-deep',()=>route())
+window.addEventListener('pw-expired',()=>{if(box.open&&mode!=='members')dismiss()})
+if(location.hash)window.pwAccess?.ready.then(()=>route())
 })()

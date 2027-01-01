@@ -18,7 +18,9 @@ test('public Research Report panel has no devnet checker',async()=>{
  const panel=await readFile(new URL('./reports.js',import.meta.url),'utf8')
  assert.doesNotMatch(panel,/devnet|test USDC|Download agent request|Inspect request|Historical discrepancy|research\.mjs/i)
  assert.match(panel,/mainnetOffers/)
- assert.match(panel,/Concierge Exit Audit/)
+ assert.match(panel,/reports\/liquidity-change\/sample/)
+ assert.match(panel,/Preview .* free/)
+ assert.match(panel,/Payment requires your approval/)
 })
 test('discovery files advertise mainnet only, no devnet catalog',async()=>{
  const [index,llms,agents]=await Promise.all(['./dist/index.html','./dist/llms.txt','./dist/agents.json'].map(f=>readFile(new URL(f,import.meta.url),'utf8')))

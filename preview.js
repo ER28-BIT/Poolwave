@@ -1,3 +1,4 @@
+import {active,ready,action,trial,plans,expired} from './access.js'
 const dialog=document.createElement('dialog')
 dialog.id='threshold'
 dialog.setAttribute('aria-labelledby','worldTitle')
@@ -26,8 +27,15 @@ export function install(portal,travel){
  })
  observer.observe(portal)
  const inPro=()=>document.body.dataset.world==='cosmos'
- function compare(membership=false){
-  if(dialog.open)return
+ const openPlans=()=>plans(count,async()=>{
+  if(!inPro())await travel()
+  if(['#staking','#tx','#change'].includes(location.hash))window.dispatchEvent(new Event('pw-deep'))
+ })
+ window.addEventListener('pw-plans',openPlans)
+ document.getElementById('proPlan').onclick=openPlans
+ async function compare(membership=false){
+  await ready
+  if(dialog.open||document.querySelector('#proPass[open]'))return
   const pro=inPro()
   dialog.className='tierPicker'
   dialog.innerHTML=`
@@ -45,10 +53,11 @@ export function install(portal,travel){
     </section>
     <section class="spaceTier">
      <div class="illustration"></div>
-     <h3>Pro Space</h3><small>Free · No signup</small>
+     <h3>Pro Space</h3><small>${active()?'Active':expired()?'Trial ended':'7 days free'} · No auto-renewal</small>
      <b>Research a position</b>
-     <p>Compare staking liquidity, model a TX sale and inspect up to 48 hours of SOL/USDC exit impact on Raydium and Orca.</p>
-     <button class="spaceChoice">${pro?'Stay in Pro Space':'Enter Pro Space'}</button>
+     <p>Compare staking liquidity, model a TX sale and see up to 48 hours of SOL exit history.</p>
+     <div class="pwPrice"><strong>$5/month billed annually</strong><br>60 USDC upfront or 8 USDC for 30 days</div>
+     <button class="spaceChoice">${pro?'Stay in Pro Space':action()}</button>
     </section>
     <section class="memberTier">
      <div class="illustration"></div>
@@ -58,22 +67,42 @@ export function install(portal,travel){
      <button class="watchChoice">Try sample watchlist</button>
     </section>
    </div>
-   <small class="foot">No enrollment or charge. The Members preview uses sample data. Signed reports cost 0.02–0.05 USDC each and always require separate payment.</small>`
+   <button class="pwPlans">Pro plans &amp; restore access →</button>
+   <small class="foot" role="status">No wallet needed for the trial. Membership is a sample preview. Signed reports are separate at 0.02–0.05 USDC each.</small>`
   dialog.dataset.focus=membership?'members':'pro'
   dialog.querySelector('.dismiss').onclick=()=>dialog.close()
   dialog.onclose=()=>{
    if(location.hash==='#members'&&!document.querySelector('#observatory[open]'))
      history.replaceState(history.state,'',location.pathname+location.search)
   }
-  const select=next=>{
+  dialog.querySelector('.pwPlans').onclick=()=>{dialog.close();openPlans()}
+  const select=async next=>{
+   if(next&&!active()){
+    if(expired()){dialog.close();openPlans();return}
+    const button=dialog.querySelector('.spaceChoice')
+    button.disabled=true
+    try{
+     await trial()
+     if(!active()){dialog.close();openPlans();return}
+     count('tier_trial')
+    }catch{dialog.querySelector('.foot').textContent='Trial unavailable. Allow first-party cookies and retry.';return}
+    finally{button.disabled=false}
+    if(!dialog.open)return
+   }
    dialog.close()
    if(location.hash==='#members')history.replaceState(history.state,'',location.pathname+location.search)
-   if(pro!==next)travel()
+   if(pro!==next)await travel()
+   if(['#staking','#tx','#change'].includes(location.hash)){
+    if(next)window.dispatchEvent(new Event('pw-deep'))
+    else history.replaceState(history.state,'',location.pathname+location.search)
+   }
   }
   dialog.querySelector('.seaChoice').onclick=()=>select(false)
   dialog.querySelector('.spaceChoice').onclick=()=>select(true)
   dialog.querySelector('.watchChoice').onclick=()=>{
    dialog.close()
+   count('tier_preview')
+   if(pro)count('tier_pro_preview')
    history.replaceState(history.state,'','#members')
    window.dispatchEvent(new Event('pw-watchlist'))
   }
@@ -81,19 +110,21 @@ export function install(portal,travel){
   dialog.querySelector('h2').focus({preventScroll:true})
   dialog.scrollTop=0
   count('pro_comparison_view')
+  if(membership){count('tier_members');if(pro)count('tier_pro_members')}
  }
+ window.addEventListener('pw-pro-gate',()=>compare())
  window.addEventListener('pw-tiers',()=>compare(true))
  document.getElementById('spaceEntry').onclick=()=>{count('pro_portal_open');compare()}
  portal.onclick=()=>{
   if(inPro())return travel()
   count('pro_portal_open')
-  if(seen)travel()
+  if(seen&&active())travel()
   else compare()
  }
- if(seen&&inPro()){count('pro_enter');count('pro_return')}
+
  return pro=>{
   if(pro){
-   count('pro_enter')
+   count('pro_enter');count('tier_active');count('tier_enter')
    if(seen)count('pro_return')
    else remember()
    window.dispatchEvent(new Event('pw-arrival'))

@@ -13,6 +13,8 @@ export function reports(symbol,modal,initial=1000,source='pool'){
  <div id="reports"><p class="sandbox">StakeLens · Mainnet ${internal?'· Internal test':''}</p>
  ${supported?`<a class="previewCheckout" data-offer="exit" href="${checkout.replaceAll('&','&amp;')}">Preview $${size.toLocaleString('en-US')} of ${symbol} free →</a>
  <p>See the liquidity verdict first. A signed exit report with estimated slippage costs 0.02 USDC. The pool may differ.</p>`:''}
+ ${symbol==='SOL'?`<a class="previewCheckout" href="${BILLING}/reports/liquidity-change/sample">Free 24-hour Liquidity Change sample →</a>
+ <p>See how the lower-impact pool for 50 SOL changes from Raydium to Orca in a synthetic example.</p>`:''}
  <div id="mainnetOffers">
  ${symbol==='SOL'?`<a data-offer="sizing" href="${BILLING}/checkout#product=sizing&amp;source=${campaign}"><span>Signed SOL sizing · 0.05 USDC<br><small>See how much SOL $1,000 represents at the reference price.</small></span><b>Review →</b></a>`:''}
  </div>

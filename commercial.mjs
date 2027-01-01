@@ -34,6 +34,7 @@ export async function collect(request,env,usage=false){
   m=JSON.parse(new TextDecoder().decode(bytes.subarray(0,offset)))
  }catch{return fail()}
  if(usage){
+  if(request.headers.get('Sec-GPC')==='1'||request.headers.get('DNT')==='1')return fail(204)
   if(!validUsage(m))return fail()
   await env.DISCOVERY.getByName('public-pilot-v1').usage(m,request.cf?.country||'XX')
   return fail(204)
