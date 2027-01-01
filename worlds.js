@@ -187,3 +187,10 @@ export function atmosphere(c,w,h,t,stars){
  }
  c.restore()
 }
+
+// Temporarily use the real Pro renderer without changing the saved theme.
+let restoreReef=false
+window.addEventListener('pw-focus-world',({detail})=>{
+ if(detail==='members'&&!pro&&!crossing){restoreReef=true;setWorld(true)}
+ if(detail!=='members'&&restoreReef){restoreReef=false;setWorld(false)}
+})
