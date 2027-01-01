@@ -23,6 +23,11 @@ const still=()=>document.body.dataset.paused==='true'||matchMedia('(prefers-redu
 function show(html){
  dialog.innerHTML='<button class="dismiss" aria-label="Close">×</button>'+html
  dialog.querySelector('.dismiss').onclick=()=>dialog.close()
+ const membership=document.createElement('button')
+ membership.className='memberEntry'
+ membership.textContent='Preview the five-pool Members watchlist ↗'
+ membership.onclick=()=>{dialog.close();location.hash='members'}
+ dialog.append(membership)
  if(!dialog.open)dialog.showModal()
  dialog.querySelector('h2').focus()
 }
@@ -93,6 +98,7 @@ export function install(portal,travel,selected){
  }
  return pro=>{
   if(pro){
+   window.dispatchEvent(new Event('pw-arrival'))
    count('pro_enter')
    if(seen)count('pro_return')
    else {remember();tour(1)}
