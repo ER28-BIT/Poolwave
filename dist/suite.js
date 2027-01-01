@@ -1,6 +1,6 @@
 ;(()=>{
 
-const names={members:'Members',staking:'Staking Intelligence',tx:'TX Treasury Monitor',change:'Liquidity Change'}
+const names={members:'Ranked watchlist',staking:'Staking Intelligence',tx:'TX Treasury Monitor',change:'Liquidity Change'}
 const box=document.createElement('dialog')
 box.id='observatory'
 box.setAttribute('aria-labelledby','orbTitle')
@@ -43,9 +43,9 @@ function offer(p,label,args){
 }
 function panel(title,caption){
  clearInterval(traceTimer)
- side.dataset.view=caption.startsWith('MEMBERSHIP')?'plans':caption.startsWith('SIMULATION')?'trace':'detail'
+ side.dataset.view=caption.startsWith('SIMULATION')?'trace':'detail'
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  side.animate([{transform:side.dataset.view==='plans'?'translateY(-30px)':'translateX(22px)',opacity:.25},{transform:'none',opacity:1}],{duration:300})
+  side.animate([{transform:'translateX(22px)',opacity:.25},{transform:'none',opacity:1}],{duration:300})
  }
  side.replaceChildren()
  make(side,'small','pwOver',caption)
@@ -95,22 +95,10 @@ function members(){
    detail('Unique wallets',num(w))
    note('Illustrative score based on depth, turnover and wallet breadth. No execution guarantee.')
   }
-  btn(side,'Compare plans',plans)
-  btn(side,'Agent trace',trace)
+
  },chosen)
 }
 function toggle(){unlocked=!unlocked;document.getElementById('pwUnlock').textContent=unlocked?'Reset preview':'Unlock sample';members()}
-function plans(){
- panel('See beyond two pools','MEMBERSHIP  /  PROPOSED')
- detail('Discovery + Pro','Free')
- detail('Signed reports','0.02–0.05 USDC')
- detail('Members concept','$19 / month')
- note('Five ranked pools, depth alerts and an advisory research council. Test price only. No token, subscription or voting rights.')
- btn(side,unlocked?'Reset preview':'Unlock sample',toggle,'pwPrimary')
- link(side,'Compare 24h reports','#change')
- btn(side,'Council poll',poll)
- btn(side,'Watchlist',members)
-}
 function poll(){
  panel('What should come first?','ADVISORY POLL  /  PREVIEW')
  note('Choose a research priority. Your response stays in this tab. No binding vote or token.')
@@ -123,7 +111,7 @@ function poll(){
   })
   try{if(sessionStorage.getItem('pw.poll')===item)status.textContent='Selected · '+item}catch{}
  }
- btn(side,'Back to plans',plans)
+ btn(side,'Back to watchlist',members)
 }
 function trace(){
  clearInterval(traceTimer)
@@ -148,9 +136,9 @@ function change(size=50){
   panel(n+' SOL · 24 hours','SIGNED REPORT  /  0.05 USDC')
   note('Has selling become more expensive? Compare modeled impact at '+n+' and '+n/2+' SOL across both pools, now and 24 hours earlier.')
   detail('Networks','Base / Solana')
-  detail('Browser','Desktop Phantom')
+  detail('Wallet','Desktop extension')
   note('Preview availability free. Payment requires approval. Includes a signed report and receipt. No trade.')
-  offer(side,'Preview free',{product:'change',sizeSol:n})
+  offer(side,'Preview availability',{product:'change',sizeSol:n})
   btn(side,'Agent setup',()=>{
    panel('Monitor before paying','BASE  /  NODE.JS 24+')
    note('Run one free check. The agent defaults to 50 SOL. No wallet or spending permission is needed.')
@@ -240,31 +228,46 @@ function live(){
  if(stake)input.onchange=refresh
  refresh()
 }
-const invite=make(document.body,'div','pwInvite')
-invite.hidden=true
-btn(invite,'✧  Preview Members',()=>{invite.hidden=true;location.hash='members'})
-btn(invite,'×',()=>invite.hidden=true).setAttribute('aria-label','Dismiss invitation')
-window.addEventListener('pw-arrival',()=>{invite.hidden=false})
-new MutationObserver(()=>{if(document.body.dataset.world!=='cosmos')invite.hidden=true}).observe(document.body,{attributes:true,attributeFilter:['data-world']})
+const invitation=document.querySelector('.suite [href="#members"]')
+let invitationTimer
+function settleInvite(){
+ clearTimeout(invitationTimer)
+ invitation.textContent='Membership'
+ invitation.classList.remove('newOffer')
+}
+window.addEventListener('pw-arrival',()=>{
+ settleInvite()
+ invitation.textContent=innerWidth>620?'Preview Membership':'Membership'
+ invitation.classList.add('newOffer')
+ invitationTimer=setTimeout(settleInvite,10000)
+})
+new MutationObserver(()=>{if(document.body.dataset.world!=='cosmos')settleInvite()}).observe(document.body,{attributes:true,attributeFilter:['data-world']})
 function dismiss(){
  history.replaceState(history.state,'',location.pathname+location.search)
  route()
 }
-function route(){
+function route(watch=false){
  abort?.abort()
  clearInterval(traceTimer)
- invite.hidden=true
+ settleInvite()
  const id=location.hash.slice(1)
  mode=Object.hasOwn(names,id)?id:''
- window.dispatchEvent(new CustomEvent('pw-focus-world',{detail:mode}))
+ const onboarding=mode==='members'&&!watch
+ window.dispatchEvent(new CustomEvent('pw-focus-world',{detail:onboarding?'':mode}))
+ if(onboarding){
+  if(box.open)box.close()
+  window.dispatchEvent(new Event('pw-tiers'))
+  return
+ }
  if(!mode){if(box.open)box.close();return}
  box.replaceChildren()
  const head=make(box,'div','pwHead')
  const title=make(head,'div','')
- make(title,'small','pwOver',mode==='members'?'POOLWAVE  /  PRO SPACE  ·  SAMPLE':'POOLWAVE  /  STAKELENS')
+ make(title,'small','pwOver',mode==='members'?'MEMBERS  /  SAMPLE DATA':'PRO SPACE  /  STAKELENS')
  make(title,'h2','',names[mode]).id='orbTitle'
  const tabs=make(head,'nav','pwTabs')
- for(const [k,t] of Object.entries({staking:'Staking',tx:'TX',change:'24h Δ',members:'Members'})){
+ if(mode==='members')btn(tabs,'Compare tiers',()=>route())
+ else for(const [k,t] of Object.entries({staking:'Staking',tx:'TX',change:'24h Change',members:'Membership'})){
   const a=link(tabs,t,'#'+k)
   if(mode===k)a.setAttribute('aria-current','page')
  }
@@ -279,11 +282,11 @@ function route(){
  if(mode==='members'){
   Object.assign(make(tools,'img',''),{src:'/surfer.webp',alt:''})
   btn(tools,unlocked?'Reset preview':'Unlock sample',toggle,'pwPrimary').id='pwUnlock'
-  btn(tools,'Plans',plans)
+  btn(tools,'Council poll',poll)
   btn(tools,'Agent trace',trace)
   members()
  }else if(mode==='change'){
-  link(tools,'Free history · JSON ↗','https://stakelens-billing.onrender.com/research/v1/public/liquidity-history')
+  link(tools,'Read sample report ↗','https://stakelens-billing.onrender.com/reports/liquidity-change/sample','pwPrimary')
   link(tools,'Agent API ↗','https://stakelens.onrender.com/developers')
   change()
  }else live()
@@ -293,6 +296,7 @@ function route(){
 }
 box.oncancel=e=>{e.preventDefault();dismiss()}
 box.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dismiss()}e.stopPropagation()})
-window.addEventListener('hashchange',route)
+window.addEventListener('hashchange',()=>route())
+window.addEventListener('pw-watchlist',()=>route(true))
 if(location.hash)route()
 })()

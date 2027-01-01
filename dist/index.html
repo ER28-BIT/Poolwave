@@ -8,8 +8,13 @@
 <select id="edition" aria-label="Language and currency" hidden><option value="global">EN · USD</option><option value="kr">한국어</option><option value="sg">SG · SGD</option><option value="pk">PK · PKR</option></select>
 <button id="guide"  data-icon="info">How to read</button><button id="install" hidden>Install</button><button id="snap" data-icon="camera">Snapshot</button>
 </header>
-<link rel="stylesheet" href="/suite.css?v=orbit3">
-<nav class="suite" aria-label="Discovery tools"><a href="#explore" aria-current="page">Discovery</a><a href="#staking">Staking</a><a href="#tx">TX Treasury</a><a href="#change">24h Δ</a><a href="#members">Members</a></nav>
+<link rel="stylesheet" href="/suite.css?v=tiers1">
+<nav class="suite" aria-label="Discovery tools">
+<span class="oceanOnly currentWorld">Ocean</span>
+<button class="oceanOnly" id="spaceEntry">Explore Pro Space</button>
+<span class="proOnly currentWorld">Pro Space</span>
+<a class="proOnly" href="#staking">Staking</a><a class="proOnly" href="#tx">TX Treasury</a><a class="proOnly" href="#change">24h Change</a>
+<a href="#members" aria-haspopup="dialog">Membership</a></nav>
 <main>
 <section id="space" aria-label="Interactive Solana pool map">
 <canvas id="sky"></canvas><canvas id="world"></canvas><div id="labels"></div>
@@ -41,7 +46,8 @@
 <label for="changeSize">Position in SOL</label>
 <select id="changeSize"><option value="10">10 SOL</option><option value="50" selected>50 SOL</option><option value="100">100 SOL</option></select>
 <a id="changeBuy" target="_blank" rel="noopener noreferrer">Check availability free ↗</a>
-<small>Signed report · 0.05 USDC via desktop Phantom when eligible. No trade.</small>
+<small>Signed report · 0.05 USDC when eligible. No trade.</small>
+<a href="https://stakelens-billing.onrender.com/reports/liquidity-change/sample" target="_blank" rel="noopener noreferrer">See a sample comparison ↗</a>
 <details id="positionWatch">
 <summary>Monitor this position · Free</summary>
 <p id="watchScope"></p>
@@ -106,5 +112,5 @@
 </aside>
 </main>
 <dialog id="modal"><div class="row"><h2 id="title"></h2><button id="close" data-icon="close" aria-label="Close"></button></div><div id="content"></div></dialog>
-<script src="app.js?v=orbit3" defer></script><script type="module" src="usage.js?v=door2"></script><script src="assessment-link.js?v=offer4" defer></script>
-<script defer src="/suite.js?v=orbit3"></script></body></html>
+<script src="app.js?v=tiers1" defer></script><script type="module" src="usage.js?v=door2"></script><script src="assessment-link.js?v=offer4" defer></script>
+<script defer src="/suite.js?v=tiers1"></script></body></html>

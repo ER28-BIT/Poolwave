@@ -16,7 +16,7 @@ export function reports(symbol,modal,initial=1000,source='pool'){
  <div id="mainnetOffers">
  ${symbol==='SOL'?`<a data-offer="sizing" href="${BILLING}/checkout#product=sizing&amp;source=${campaign}"><span>Signed SOL sizing · 0.05 USDC<br><small>See how much SOL $1,000 represents at the reference price.</small></span><b>Review →</b></a>`:''}
  </div>
- <p>Review terms free. Payment requires your approval in desktop Phantom on Solana or Base. No trade.</p>
+ <p>Review terms free. Payment requires your approval in a supported desktop wallet on Solana or Base. No trade.</p>
  <details class="sampleReport"><summary>View a free sample exit report</summary>
  <p>Synthetic example · SOL / USDC · No live quote</p>
  <dl><dt>Position</dt><dd>$2,500</dd><dt>Pool liquidity</dt><dd>$1,000,000</dd><dt>Estimated slippage</dt><dd>0.4975%</dd><dt>24h volume</dt><dd>$500,000</dd></dl>

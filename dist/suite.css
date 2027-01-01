@@ -5,9 +5,6 @@
 .suite a:last-child{margin-left:auto;color:#ffe3a4}
 .suite a:last-child:before{content:"✧ ";margin-right:5px}
 .suite a:last-child{display:flex;align-items:center}
-.memberEntry,.pwInvite{color:#ffe6ad!important;font-size:13px;font-weight:750}
-#threshold .memberEntry{display:block;margin:14px auto 0}
-.pwInvite:not([hidden]){position:fixed;top:128px;z-index:60;left:50%;transform:translateX(-50%);border:1px solid #ffe4a780;background:#111632ed;border-radius:30px;display:flex;padding:9px 17px;white-space:nowrap;gap:18px}
 body:has(#observatory[open]){overflow:hidden}
 #observatory{--ice:#8dfff4;--rim:#9fe4ff4a;position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;overflow:auto;overscroll-behavior:contain;border:0;border-radius:0;padding:clamp(16px,3vw,54px);background:linear-gradient(180deg,#040a1df5,transparent 44%,#040719a6),radial-gradient(ellipse at 40% 60%,#17307830,#02081eb0);color:white;box-shadow:none;font:15px/1.4 Manrope,sans-serif}
 #observatory::backdrop{background:#03092368;backdrop-filter:blur(3px) saturate(1.35)}
@@ -63,20 +60,15 @@ body:has(#observatory[open]){overflow:hidden}
  #observatory .pwTools{gap:6px}
  .pwGlobe{max-width:125px}
  #observatory .pwStamp{font-size:11px}
- .pwInvite:not([hidden]){top:115px}
 }
 @media(prefers-reduced-motion:reduce){#observatory *{animation:none!important;transition:none!important}}
 /* Keep the running market scene behind the foreground spheres. */
-body:has(#observatory[open]) :is(main>aside,#space>:not(canvas),header,.suite,.pwInvite){opacity:0}
+body:has(#observatory[open]) :is(main>aside,#space>:not(canvas),header,.suite){opacity:0}
 #observatory::backdrop{backdrop-filter:none;background:#03092325}
 #observatory{overflow-x:hidden;background:linear-gradient(180deg,#040a1df0,#0408202b 43%,#0507205c),radial-gradient(ellipse at 40% 60%,#17307816,#02081e95)}
 body:has(#observatory[open]) #world{opacity:.48;filter:blur(1px)}
 #observatory .pwInspector{position:relative}
-#observatory .pwInspector[data-view=plans]{border-color:#f9cf7996;box-shadow:0 0 55px #fdbd4322}
 #observatory .pwInspector[data-view=trace]{border-color:#57fef2b5}
-@media(min-width:981px){
- #observatory .pwInspector[data-view=plans]{align-self:start}
-}
 @media(max-width:660px){
  #observatory .pwGlobe b{font-size:clamp(12px,3.55vw,17px)}
  #observatory .pwGlobe{width:90%}
@@ -84,3 +76,53 @@ body:has(#observatory[open]) #world{opacity:.48;filter:blur(1px)}
 #observatory code{display:block;background:#091328;border-radius:12px;padding:12px;overflow-wrap:anywhere;font:13px/1.5 Plex,monospace;color:var(--ice)}
 #observatory{backdrop-filter:none}
 body:has(#observatory[open]) #sky{opacity:.78}
+/* Ocean is the pool explorer. Research controls belong to the Pro map. */
+body:not([data-world=cosmos]) .suite .proOnly,
+body[data-world=cosmos] .suite .oceanOnly,
+body[data-world=reef] :is(#report,#positionLab,#executionHistory){display:none!important}
+.suite .currentWorld{display:flex;align-items:center;white-space:nowrap;color:var(--mint);border-bottom:2px solid}
+body[data-world=reef] .suite{background:#06233a}
+.suite a.newOffer{color:#fff0bc;text-shadow:0 0 14px #ffcd61}
+.suite a.newOffer:after{content:'';height:6px;width:6px;border-radius:50%;margin-left:6px;background:#ffdc81;box-shadow:0 0 10px #ffdc81}
+#threshold.tierPicker{background:radial-gradient(ellipse at 50% 0,#18395eaa,transparent 54%),#060f22f7;width:min(1000px,95vw);padding:clamp(18px,2.6vw,34px);max-height:94dvh;border:1px solid #86cbff45;border-radius:28px;box-shadow:0 35px 110px #000a;overflow:auto;overscroll-behavior:contain}
+body:has(#threshold[open]){overflow:hidden}
+#threshold.tierPicker .kicker{color:#99efdf;margin:0 0 9px;letter-spacing:.15em}
+#threshold.tierPicker .intro{max-width:620px;margin:10px auto 22px}
+.tierGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;text-align:left}
+.tierGrid section{--tint:#7ef3cf;display:flex;flex-direction:column;isolation:isolate;position:relative;background:#0b1c32;border:1px solid #87dcff36;border-radius:21px;padding:0 20px 20px;overflow:hidden;min-width:0}
+.tierGrid .spaceTier{--tint:#a9caff;background:#111c3a}
+.tierGrid .memberTier{--tint:#ffe0a0;background:#1b1931}
+#threshold[data-focus=members] .memberTier,#threshold[data-focus=pro] .spaceTier{border-color:var(--tint);box-shadow:0 0 24px #83beff18}
+.tierGrid .illustration{height:clamp(88px,15vh,150px);margin:0 -20px;position:relative;background:linear-gradient(transparent 45%,#0b1c32),url(/reef.webp) center/cover}
+.tierGrid .spaceTier .illustration{background:linear-gradient(transparent 45%,#111c3a),url(/cosmos.webp) center/cover}
+.tierGrid .memberTier .illustration{background:linear-gradient(#38265650,#1b1931),url(/cosmos.webp) right/cover}
+.tierGrid .illustration:before{content:'';position:absolute;top:12%;height:80%;aspect-ratio:1;left:50%;transform:translateX(-50%);border-radius:50%;box-shadow:0 0 24px #64f6da50,inset 2px 3px 10px #baffff; background:radial-gradient(ellipse at 30% 20%,#ffffffef 2%,transparent 14%),radial-gradient(circle at 60% 30%,#7adfff0a,#05dded47 64%,#bfffffda 98%);border:1px solid #c3fffca8}
+.tierGrid .spaceTier .illustration:before,.tierGrid .memberTier .illustration:before{background:url(/gem1.webp) center/contain no-repeat;border:none;box-shadow:none;filter:drop-shadow(0 0 14px #69b0ff80)}
+.tierGrid .spaceTier .illustration:after{content:'';position:absolute;left:50%;top:35%;height:30%;aspect-ratio:4.6;transform:translateX(-50%) rotate(-23deg);border:1px solid #ffe7a5;border-radius:50%;mask-image:linear-gradient(90deg,black 20%,transparent 34% 66%,black 80%)}
+.tierGrid .memberTier .illustration:before{background-image:url(/gem5.webp);filter:drop-shadow(0 0 14px #ffcb6960)}
+.tierGrid .memberTier .illustration:after{content:'';position:absolute;height:55%;aspect-ratio:3.1;top:36%;left:50%;transform:translateX(-50%);background:url(/gem4.webp) left center/auto 100% no-repeat,url(/gem3.webp) right center/auto 100% no-repeat;z-index:-1}
+.tierGrid .memberTier .illustration{isolation:isolate}
+#threshold .tierGrid h3{margin:0;font-size:25px;letter-spacing:-.04em}
+#threshold .tierGrid small{font-size:13px;color:var(--tint);font-weight:700}
+#threshold .tierGrid b{margin-top:16px;font-size:15px}
+#threshold .tierGrid p{font-size:14px;line-height:1.55;margin:6px 0 18px}
+#threshold .tierGrid button{background:#080e2266;min-height:44px;border:1px solid var(--tint);border-radius:14px;width:100%;margin-top:auto;font-size:14px;font-weight:750;color:var(--tint)}
+#threshold[data-focus=members] .watchChoice,#threshold[data-focus=pro] .spaceChoice,#threshold .tierGrid button:hover{background:var(--tint);color:#06182d}
+#threshold .foot{margin:18px auto 0;max-width:655px;font-size:13px}
+@media(max-width:760px){
+ .tierGrid{grid-template-columns:1fr;gap:9px}
+ #threshold.tierPicker{max-width:540px;padding:18px 13px}
+ #threshold.tierPicker h2{font-size:22px}
+ #threshold.tierPicker .intro{font-size:13px;margin:6px 4px 12px}
+ .tierGrid section{display:grid;grid-template-columns:65px 1fr;gap:0 12px;padding:12px;grid-template-rows:auto auto 1fr auto}
+ .tierGrid section .illustration{grid-column:1;grid-row:1/3;margin:0;height:48px;border-radius:10px}
+ .tierGrid section :is(h3,small){grid-column:2}
+ #threshold .tierGrid h3{font-size:19px}
+ #threshold .tierGrid b{display:none}
+ #threshold .tierGrid p{font-size:13px;line-height:1.4;margin:6px 0 10px;grid-column:1/-1}
+ #threshold .tierGrid button{grid-column:1/-1;min-height:37px;font-size:13px}
+ #threshold .foot{font-size:12px;margin:12px 2px 0}
+}
+@media(max-width:390px){
+ body[data-world=cosmos] .suite{font-size:10px;gap:4px;padding:0 8px}
+}

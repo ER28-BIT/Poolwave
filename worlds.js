@@ -66,7 +66,7 @@ function asset(file){return window.localAssets?.[file]??file}
 function setWorld(next){
  pro=next
  document.body.dataset.world=pro?'cosmos':'reef'
- portal.textContent=pro?'Ocean':'Free Pro preview'
+ portal.textContent=pro?'Back to Ocean':'Enter Pro Space'
  portal.title=pro?'Return to the ocean':'Explore the space theme'
  penguin.firstChild.src=asset(pro?'surfer.webp':'king.webp')
 }
@@ -191,6 +191,6 @@ export function atmosphere(c,w,h,t,stars){
 // Temporarily use the real Pro renderer without changing the saved theme.
 let restoreReef=false
 window.addEventListener('pw-focus-world',({detail})=>{
- if(detail==='members'&&!pro&&!crossing){restoreReef=true;setWorld(true)}
- if(detail!=='members'&&restoreReef){restoreReef=false;setWorld(false)}
+ if(detail&&!pro&&!crossing){restoreReef=true;setWorld(true)}
+ if(!detail&&restoreReef){restoreReef=false;setWorld(false)}
 })
