@@ -87,7 +87,7 @@ export async function passRequest(req,env,get=fetch){
    if(!ticket?.known)return reply({},401)
    if(!ticket.ref)return reply(ticket)
    const res=await get('https://stakelens.onrender.com/poolwave/v1/check',{
-    method:'POST',headers:{'X-Poolwave-Reference':ticket.ref},redirect:'error',signal:AbortSignal.timeout(22000)})
+    method:'POST',headers:{'X-Poolwave-Reference':ticket.ref},redirect:'manual',signal:AbortSignal.timeout(22000)})
    if(!res.ok)throw Error()
    const data=await res.json()
    if(data.mint!==mint||data.treasury!==merchant)throw Error()
