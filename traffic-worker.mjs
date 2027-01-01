@@ -1,3 +1,4 @@
+import { intelligence } from './intelligence.mjs'
 import offers from './dist/agents.json'
 import {init,record,growth} from './growth.mjs'
 import {validSample,summary} from './reliability.mjs'
@@ -23,6 +24,7 @@ function validUpdate(m, today) {
 export default {
   async fetch(request, env) {
     const path=new URL(request.url).pathname
+    if(path.startsWith("/api/intelligence/"))return intelligence(request)
     if(['/.well-known/x402','/.well-known/x402.json','/.well-known/api-catalog'].includes(path)){
       if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}})
       const catalog=path.endsWith('api-catalog')
