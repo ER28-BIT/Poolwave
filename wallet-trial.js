@@ -46,10 +46,15 @@ export function verifyTrial(api){
    <small>One trial per wallet. Signing in again restores the original expiry. We store a hash of your public address separately from site analytics.</small>`
   document.body.append(panel)
   const buttons=panel.querySelector('.walletChoices'),status=panel.querySelector('[role=status]')
+  // No telemetry failure should block a wallet or influence the sign-in result.
+  let metrics
+  try{metrics=window.pwSignInMetrics?.()}catch{}
+  function track(step,reason){try{metrics?.mark(step,reason)}catch{}}
   let busy=false,result
   function render(){
    if(busy)return
    const wallets=choices()
+   track(0,wallets.size?'none':'no_wallet')
    buttons.replaceChildren()
    status.textContent=wallets.size?'':'No wallet detected. Open Poolwave in the Phantom or Solflare app browser, or use a wallet extension.'
    for(const [name,connect] of wallets){
@@ -61,26 +66,34 @@ export function verifyTrial(api){
     b.onclick=async()=>{
      if(busy)return
      busy=true
+     track(1)
      for(const item of buttons.children)item.disabled=true
      try{
       status.textContent='Choose your Solana account in '+name+'.'
       const {address,sign}=await connect()
       if(!panel.open)return
       if(typeof address!=='string'||base58.decode(address).length!==32)throw Error('account')
+      track(2)
       const headers={'X-Poolwave-Wallet':address}
       const {nonce,issued}=await api('challenge',headers)
       if(!panel.open)return
       status.textContent='Review the free sign-in message in your wallet.'
+      track(3)
       const signature=await sign(trialMessage(address,nonce,issued))
       if(!panel.open)return
       if(!(signature instanceof Uint8Array)||signature.length!==64)throw Error('signature')
       status.textContent='Checking your existing access…'
+      track(4)
+      if(metrics)headers['X-Poolwave-Flow']=metrics.header
       result=await api('trial',{...headers,'X-Poolwave-Nonce':nonce,'X-Poolwave-Issued':String(issued),
        'X-Poolwave-Signature':btoa(String.fromCharCode(...signature))})
       panel.close()
      }catch(error){
-      status.textContent=error.message==='409'?'This browser already has a pass or pending order. Keep your saved code and check your current access before switching wallets.':
-       error.message==='401'?'Sign-in expired or could not be verified. Allow first-party cookies and try again.':
+      if(!panel.open)return
+      const declined=String(error?.code)==='4001'||error?.name==='UserRejectedRequestError'
+      track(0,declined?'rejected':'error')
+      status.textContent=error?.message==='409'?'This browser already has a pass or pending order. Keep your saved code and check your current access before switching wallets.':
+       error?.message==='401'?'Sign-in expired or could not be verified. Allow first-party cookies and try again.':
        'Sign-in was cancelled or unavailable. Reconnect to try again.'
      }finally{
       busy=false
@@ -90,7 +103,10 @@ export function verifyTrial(api){
    }
   }
   const off=registry.on('register',render)
-  panel.onclose=()=>{off();panel.remove();resolve(result)}
+  panel.onclose=()=>{
+   if(!result)try{metrics?.closed()}catch{}
+   off();panel.remove();resolve(result)
+  }
   panel.querySelector('.passClose').onclick=()=>panel.close()
   render()
   panel.showModal()
