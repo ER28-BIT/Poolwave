@@ -1,3 +1,4 @@
+import {passAction,initPasses,passCounts,passRequest,hasPass} from './passes.mjs'
 import { intelligence } from './intelligence.mjs'
 import offers from './dist/agents.json'
 import {init,record,growth} from './growth.mjs'
@@ -24,7 +25,11 @@ function validUpdate(m, today) {
 export default {
   async fetch(request, env) {
     const path=new URL(request.url).pathname
-    if(path.startsWith("/api/intelligence/"))return intelligence(request)
+    if(path.startsWith('/api/pro/'))return passRequest(request,env)
+    if(path.startsWith('/api/intelligence/')){
+      if(!await hasPass(request,env))return new Response(null,{status:403,headers:{'Cache-Control':'no-store'}})
+      return intelligence(request)
+    }
     if(['/.well-known/x402','/.well-known/x402.json','/.well-known/api-catalog'].includes(path)){
       if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}})
       const catalog=path.endsWith('api-catalog')
@@ -65,7 +70,7 @@ export default {
 export class DiscoveryTotals extends DurableObject {
   constructor(ctx,env) {
     super(ctx,env);
-    this.sql = ctx.storage.sql; init(this.sql);
+    this.sql = ctx.storage.sql; init(this.sql); initPasses(this.sql);
     this.sql.exec('CREATE TABLE IF NOT EXISTS observations(day INTEGER,id TEXT,sample TEXT,PRIMARY KEY(day,id)) WITHOUT ROWID');
     this.sql.exec(`CREATE TABLE IF NOT EXISTS interest(
       day INTEGER, panel TEXT, cohort TEXT, source TEXT, asset TEXT,
@@ -74,6 +79,10 @@ export class DiscoveryTotals extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS counts(
       day INTEGER,run TEXT,event TEXT,total INTEGER,
       PRIMARY KEY(day,run,event))`);
+  }
+
+  pass(id,op,amount,proof){
+    return this.ctx.storage.transactionSync(()=>passAction(this.sql,id,op,amount,proof))
   }
 
   async usage(m,country){
@@ -116,7 +125,7 @@ export class DiscoveryTotals extends DurableObject {
     const interest=this.sql.exec(`SELECT cohort,source,asset,product,stage,size,count(*) AS total
       FROM interest WHERE day BETWEEN ? AND ? GROUP BY cohort,source,asset,product,stage,size`,today-29,today).toArray()
     const reliability=summary(this.sql.exec('SELECT sample FROM observations WHERE day BETWEEN ? AND ?',today-29,today))
-    return {today, growth:growth(this.sql,today), interest, reliability, rows:this.sql.exec(`SELECT day,event,sum(total) AS total FROM counts
+    return {today, growth:{...growth(this.sql,today),passes:passCounts(this.sql,today-29)}, interest, reliability, rows:this.sql.exec(`SELECT day,event,sum(total) AS total FROM counts
       WHERE day BETWEEN ? AND ? GROUP BY day,event ORDER BY day,event`,today-29,today).toArray()};
   }
 

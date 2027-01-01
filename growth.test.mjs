@@ -46,3 +46,21 @@ test('Pro events are anonymous, deduplicated, segmented and cannot report purcha
  assert.equal(growth(sql,31).pro.length,0)
  db.close()
 })
+
+test('tier steps are per event, browsers are opt-in and anonymous responses cannot include visitor IDs',()=>{
+ const db=new DatabaseSync(':memory:')
+ const sql={exec:(s,...p)=>{const q=db.prepare(s);return {toArray:()=>q.all(...p),...(!q.columns().length?q.run(...p):{})}}}
+ init(sql)
+ const enter={...m,kind:'tier_enter'}
+ assert(validUsage(enter))
+ for(const kind of ['tier_paid','tier_m19_yes','tier_m19_seen'])assert(!validUsage({...m,kind}))
+ const vote={...m,kind:'tier_m19_yes',visitor:'',id:'d'.repeat(32)}
+ assert(validUsage(vote))
+ for(const event of [enter,enter,{...enter,id:'c'.repeat(32)},vote,vote])record(sql,10,event,'SG')
+ const g=growth(sql,30)
+ assert.deepEqual(g.tiers.map(t=>[t.kind,t.hits,t.browsers]),[['tier_enter',2,1],['tier_m19_yes',1,0]])
+ assert.equal(g.overall[0].uniques,0)
+ assert(!JSON.stringify(g).includes(m.visitor))
+ assert.equal(growth(sql,40).tiers.length,0)
+ db.close()
+})

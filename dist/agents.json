@@ -4,12 +4,14 @@
   "mcp": {
     "package": "stakelens-mcp",
     "freeOfferTool": "get_sol_sizing_offer",
-    "docs": "https://stakelens.onrender.com/developers"
+    "docs": "https://stakelens.onrender.com/developers",
+    "liquidityChangeOfferTool": "get_liquidity_change_offer"
   },
   "free": {
     "comparison": "https://stakelens.onrender.com/llms.txt",
     "syntheticSample": "https://stakelens-billing.onrender.com/research/v1/sample.json",
-    "exitSample": "https://stakelens-billing.onrender.com/research/v1/public/exit/sample"
+    "exitSample": "https://stakelens-billing.onrender.com/research/v1/public/exit/sample",
+    "liquidityChangeSample": "https://stakelens-billing.onrender.com/research/v1/public/liquidity-change/sample"
   },
   "mainnet": [
     {
@@ -31,6 +33,17 @@
       "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
       "openapi": "https://stakelens-billing.onrender.com/openapi.json",
       "alsoNetwork": "eip155:8453"
+    },
+    {
+      "intent": "Compare 24h SOL/USDC size impact on Raydium and Orca for 10, 50 or 100 SOL. Check for a change in venue ranking before reviewing a position. Historical simulations only.",
+      "method": "GET",
+      "url": "https://stakelens-billing.onrender.com/research/v1/public/liquidity-change?sizeSol=50",
+      "terms": "Require a fresh x402 v2 challenge and separate buyer authorization",
+      "priceUSDC": "0.05",
+      "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+      "openapi": "https://stakelens-billing.onrender.com/openapi.json",
+      "alsoNetwork": "eip155:8453",
+      "sample": "https://stakelens-billing.onrender.com/research/v1/public/liquidity-change/sample"
     }
   ]
 }
