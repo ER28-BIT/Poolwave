@@ -10,9 +10,10 @@ export async function intelligence(request, get = fetch) {
   if (!route) return new Response(null,{status:400})
   try {
     const res = await get('https://stakelens.onrender.com' + route,{
-      redirect:'error',signal:AbortSignal.timeout(30000)
+      redirect:'manual',signal:AbortSignal.timeout(30000)
     })
-    if (res.ok) return Response.json(await res.json(),{headers:{'Cache-Control':'no-store'}})
+    if (res.ok && res.headers.get('content-type')?.includes('application/json')) return new Response(res.body,{headers:{'Content-Type':'application/json','Cache-Control':'no-store'}})
+    return new Response(null,{status:503,headers:{'X-Feed-Status':String(res.status)}})
   } catch {}
   return new Response(null,{status:503})
 }
