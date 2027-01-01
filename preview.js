@@ -68,7 +68,7 @@ export function install(portal,travel){
     </section>
    </div>
    <button class="pwPlans">Pro plans &amp; restore access →</button>
-   <small class="foot" role="status">No wallet needed for the trial. Membership is a sample preview. Signed reports are separate at 0.02–0.05 USDC each.</small>`
+   <small class="foot" role="status">One free trial per Solana wallet. Sign a message only. Membership is a sample preview. Signed reports are separate at 0.02–0.05 USDC each.</small>`
   dialog.dataset.focus=membership?'members':'pro'
   dialog.querySelector('.dismiss').onclick=()=>dialog.close()
   dialog.onclose=()=>{
@@ -82,10 +82,9 @@ export function install(portal,travel){
     const button=dialog.querySelector('.spaceChoice')
     button.disabled=true
     try{
-     await trial()
+     if(!await trial(count))return
      if(!active()){dialog.close();openPlans();return}
-     count('tier_trial')
-    }catch{dialog.querySelector('.foot').textContent='Trial unavailable. Allow first-party cookies and retry.';return}
+    }catch{dialog.querySelector('.foot').textContent='Sign-in unavailable. Retry with a Solana wallet.';return}
     finally{button.disabled=false}
     if(!dialog.open)return
    }

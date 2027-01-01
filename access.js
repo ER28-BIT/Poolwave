@@ -1,3 +1,4 @@
+import {verifyTrial} from './wallet-trial.js'
 import qr from 'qrcode-generator'
 
 const api=async (op,headers={})=>{
@@ -22,11 +23,13 @@ function update(data){
 export const ready=location.protocol==='file:'?Promise.resolve():api('status').then(update).catch(()=>{})
 window.pwAccess={ready,active}
 export const expired=()=>!active()&&!!(state.trial||state.paid)
-export const action=()=>active()?'Enter Pro Space':expired()?'Choose a Pro pass':'Start 7-day free trial'
-export async function trial(){
- await api('trial')
- update(await api('status'))
- if(!state.known)throw Error('Cookies required')
+export const action=()=>active()?'Enter Pro Space':expired()?'Choose a Pro pass':'Start or resume 7-day trial'
+export async function trial(count){
+ const result=await verifyTrial(api)
+ if(!result)return false
+ update(result)
+ if(result.started)count('tier_trial')
+ return true
 }
 const date=n=>new Date(n).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})
 export function plans(count,enter){
@@ -160,7 +163,7 @@ export function plans(count,enter){
  }
  function menu(){
   frame('Choose a Pro pass')
-  add('p',active()?(state.paid?'Paid access':'Trial')+' through '+date(state.until)+'.':state.trial||state.paid?'Your access has ended. Ocean remains free.':'Start with seven free days. No wallet needed for the trial.')
+  add('p',active()?(state.paid?'Paid access':'Trial')+' through '+date(state.until)+'.':state.trial||state.paid?'Your access has ended. Ocean remains free.':'Sign in with Solana to start or resume your seven-day trial. The message is free.')
   if(!(state.paid>Date.now())){
    if(state.pending?.length)add('p','Already sent USDC? Check the previous payment below before opening another request.')
    add('p','Both passes include staking comparisons, TX sale modeling and SOL exit history. Signed reports and Membership are separate.')
@@ -170,7 +173,7 @@ export function plans(count,enter){
   }
   for(const amount of state.pending||[])button('Check previous '+amount+' USDC payment',()=>checkout(amount,true))
   if(active())button('Enter Pro Space',finish)
-  else if(!state.trial&&!state.paid)button('Start 7-day free trial',async()=>{await trial();if(active()){count('tier_trial');finish()}else menu()})
+  else if(!state.trial&&!state.paid)button('Start or resume trial with Solana',async()=>{if(await trial(count)){if(active())finish();else menu()}})
   if(state.known)button('Save access code',save)
   button('Restore access',restore)
  }
