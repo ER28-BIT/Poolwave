@@ -10,7 +10,8 @@
 
 ## Free before paying
 
-- [Agent catalog](https://poolwave.measuretwice.xyz/agents.json)
+- [Agent catalog](https://poolwave.measuretwice.xyz/agents.json) · [Direct catalog for scripts](https://stakelens-billing.onrender.com/agents.json)
+- [Machine-readable x402 manifest](https://stakelens-billing.onrender.com/.well-known/x402.json) · [Agent guide](https://stakelens-billing.onrender.com/llms.txt). These public resources need no browser session or payment.
 - [Integration guide and MCP](https://stakelens.onrender.com/developers) — npm stakelens-mcp. Call get_sol_sizing_offer without a wallet to inspect terms.
 - [Free exit estimates](https://stakelens.onrender.com/llms.txt) — compare routes for SOL, JitoSOL, JUP or BONK. The selected sphere is not a route guarantee.
 - [Synthetic sizing sample](https://stakelens-billing.onrender.com/research/v1/sample.json)
@@ -34,7 +35,7 @@ Exit depth for any Solana mint at a position size: liquidity, turnover, buy pres
 
 ## Paid SOL reference sizing
 
-How much SOL corresponds to USD 1,000 at a recent CoinGecko mark? Get the indicative quantity with a timestamp and signed receipt. Fixed size, 0.05 USDC via x402 on Solana mainnet or Base. No routing, fill, fees or trade execution included.
+How much SOL corresponds to USD 1,000 at a recent reference price? Get the indicative quantity with a timestamp and signed receipt. Fixed size, 0.05 USDC via x402 on Solana mainnet or Base. No routing, fill, fees or trade execution included.
 
 - [Unpaid GET for x402 terms](https://stakelens-billing.onrender.com/research/v1/public/sizing?mint=So11111111111111111111111111111111111111112)
 - [Billing OpenAPI](https://stakelens-billing.onrender.com/openapi.json)
