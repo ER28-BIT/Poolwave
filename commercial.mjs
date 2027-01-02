@@ -1,3 +1,4 @@
+import {validDemo} from './demos.mjs'
 import {validProgress} from './signins.mjs'
 import {validUsage} from './growth.mjs'
 const products=['research','depth','cnft','gap','history']
@@ -36,6 +37,11 @@ export async function collect(request,env,usage=false){
  }catch{return fail()}
  if(usage){
   if(request.headers.get('Sec-GPC')==='1'||request.headers.get('DNT')==='1')return fail(204)
+  if(m?.kind==='proDemo'){
+   if(!validDemo(m))return fail()
+   await env.DISCOVERY.getByName('public-pilot-v1').demo(m)
+   return fail(204)
+  }
   if(m?.kind==='signin'){
    if(!validProgress(m))return fail()
    await env.DISCOVERY.getByName('public-pilot-v1').signIn(m)

@@ -252,6 +252,12 @@ function route(watch=false){
  settleInvite()
  const id=location.hash.slice(1)
  mode=Object.hasOwn(names,id)?id:''
+ if(id==='preview'){
+  history.replaceState(history.state,'',location.pathname+location.search)
+  if(box.open)box.close()
+  window.dispatchEvent(new Event('pw-pro-gate'))
+  return
+ }
  if(id==='pro'){
   history.replaceState(history.state,'',location.pathname+location.search)
   window.dispatchEvent(new Event('pw-plans'))

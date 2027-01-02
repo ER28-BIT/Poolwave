@@ -1,3 +1,4 @@
+import {launchTour,trialLabel,terms} from './tour.js'
 import {verifyTrial} from './wallet-trial.js'
 import qr from 'qrcode-generator'
 
@@ -18,14 +19,16 @@ function update(data){
  }
  if(active())check()
  const label=document.getElementById('proPlan')
+ document.getElementById('spaceEntry').textContent=active()?'Enter Pro Space':state.trial||state.paid?'Explore Pro':'Pro · 7 days free'
  label.textContent=active()&&!state.paid?'Pro · '+Math.ceil((state.until-Date.now())/86400000)+'d':'Pro plan'
 }
 export const ready=location.protocol==='file:'?Promise.resolve():api('status').then(update).catch(()=>{})
 window.pwAccess={ready,active}
 export const expired=()=>!active()&&!!(state.trial||state.paid)
-export const action=()=>active()?'Enter Pro Space':expired()?'Choose a Pro pass':'Start or resume 7-day trial'
-export async function trial(count){
- const result=await verifyTrial(api)
+export const action=()=>active()?'Enter Pro Space':expired()?'Choose a Pro pass':trialLabel
+export async function trial(count,demo){
+ const result=await verifyTrial(api,!!demo)
+ if(result==='demo'){demo();return false}
  if(!result)return false
  update(result)
  if(result.started)count('tier_trial')
@@ -162,18 +165,23 @@ export function plans(count,enter){
   button('Back to plans',menu)
  }
  function menu(){
-  frame('Choose a Pro pass')
-  add('p',active()?(state.paid?'Paid access':'Trial')+' through '+date(state.until)+'.':state.trial||state.paid?'Your access has ended. Ocean remains free.':'Sign in with Solana to start or resume your seven-day trial. The message is free.')
+  const eligible=!active()&&!expired()
+  frame(eligible?'Try Pro Space free':'Choose a Pro pass')
+  add('p',active()?(state.paid?'Paid access':'Trial')+' through '+date(state.until)+'.':state.trial||state.paid?'Your access has ended. Ocean remains free.':terms+' One trial per wallet. Sign in again to resume.')
+  if(eligible){
+   const demo=()=>launchTour(()=>start.click())
+   const start=button(trialLabel,async()=>{if(await trial(count,demo)){if(active())finish();else menu()}},'bright')
+   button('Try the wallet-free demo',demo)
+  }
   if(!(state.paid>Date.now())){
    if(state.pending?.length)add('p','Already sent USDC? Check the previous payment below before opening another request.')
    add('p','Both passes include staking comparisons, TX sale modeling and SOL exit history. Signed reports and Membership are separate.')
-   button('$5/month billed annually · 60 USDC upfront',()=>{count('tier_year');checkout(60)},'bright')
+   button('$5/month billed annually · 60 USDC upfront',()=>{count('tier_year');checkout(60)},eligible?'':'bright')
    button('30 days · 8 USDC',()=>{count('tier_month');checkout(8)})
    add('small','Solana Pay · One-time approval · No auto-renewal')
   }
   for(const amount of state.pending||[])button('Check previous '+amount+' USDC payment',()=>checkout(amount,true))
   if(active())button('Enter Pro Space',finish)
-  else if(!state.trial&&!state.paid)button('Start or resume trial with Solana',async()=>{if(await trial(count)){if(active())finish();else menu()}})
   if(state.known)button('Save access code',save)
   button('Restore access',restore)
  }

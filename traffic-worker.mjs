@@ -1,3 +1,4 @@
+import {initDemos,recordDemo,demoTotals} from './demos.mjs'
 import {initSignIns,progress,verified,signInTotals,recordVerified} from './signins.mjs'
 import {passAction,initPasses,passCounts,passRequest,hasPass,reconcile} from './passes.mjs'
 import { intelligence } from './intelligence.mjs'
@@ -75,7 +76,7 @@ export default {
 export class DiscoveryTotals extends DurableObject {
   constructor(ctx,env) {
     super(ctx,env);
-    this.sql = ctx.storage.sql; init(this.sql); initPasses(this.sql); initSignIns(this.sql);
+    this.sql = ctx.storage.sql; init(this.sql); initPasses(this.sql); initSignIns(this.sql); initDemos(this.sql);
     this.sql.exec('CREATE TABLE IF NOT EXISTS observations(day INTEGER,id TEXT,sample TEXT,PRIMARY KEY(day,id)) WITHOUT ROWID');
     this.sql.exec(`CREATE TABLE IF NOT EXISTS interest(
       day INTEGER, panel TEXT, cohort TEXT, source TEXT, asset TEXT,
@@ -96,6 +97,12 @@ export class DiscoveryTotals extends DurableObject {
     if(op==='order'&&result?.ref)await this.earlierAlarm(Date.now()+180000)
     if(op==='challenge'&&result?.nonce)await this.earlierAlarm(Date.now()+300000)
     return result
+  }
+
+  async demo(m){
+    const now=Date.now()
+    await this.earlierAlarm((Math.floor(now/dayMs)+1)*dayMs+60000)
+    recordDemo(this.sql,m,now)
   }
 
   async signIn(m){
@@ -150,7 +157,7 @@ export class DiscoveryTotals extends DurableObject {
     const interest=this.sql.exec(`SELECT cohort,source,asset,product,stage,size,count(*) AS total
       FROM interest WHERE day BETWEEN ? AND ? GROUP BY cohort,source,asset,product,stage,size`,today-29,today).toArray()
     const reliability=summary(this.sql.exec('SELECT sample FROM observations WHERE day BETWEEN ? AND ?',today-29,today))
-    return {today, growth:{...growth(this.sql,today),passes:passCounts(this.sql,today-29),signIns:signInTotals(this.sql,today,Date.now())}, interest, reliability, rows:this.sql.exec(`SELECT day,event,sum(total) AS total FROM counts
+    return {today, growth:{...growth(this.sql,today),passes:passCounts(this.sql,today-29),signIns:signInTotals(this.sql,today,Date.now()),demos:demoTotals(this.sql,today,Date.now())}, interest, reliability, rows:this.sql.exec(`SELECT day,event,sum(total) AS total FROM counts
       WHERE day BETWEEN ? AND ? GROUP BY day,event ORDER BY day,event`,today-29,today).toArray()};
   }
 
@@ -162,12 +169,13 @@ export class DiscoveryTotals extends DurableObject {
     const {issued}=this.sql.exec('SELECT min(issued) issued FROM pro_login').toArray()[0]
     if(issued)await this.earlierAlarm(issued+300000)
     const today = Math.floor(Date.now()/dayMs);
+    this.sql.exec('DELETE FROM demo_v1 WHERE started < ?',(today-29)*dayMs);
     this.sql.exec('DELETE FROM signin_v1 WHERE opened < ?',(today-29)*dayMs);
     this.sql.exec('DELETE FROM usage_v1 WHERE day < ?',today-29);
     this.sql.exec('DELETE FROM observations WHERE day < ?',today-29);
     this.sql.exec('DELETE FROM interest WHERE day < ?',today-29);
     this.sql.exec('DELETE FROM counts WHERE day < ?',today-29);
-    if (this.sql.exec('SELECT 1 FROM signin_v1 UNION ALL SELECT 1 FROM usage_v1 UNION ALL SELECT 1 FROM counts UNION ALL SELECT 1 FROM interest UNION ALL SELECT 1 FROM observations LIMIT 1').toArray().length) {
+    if (this.sql.exec('SELECT 1 FROM demo_v1 UNION ALL SELECT 1 FROM signin_v1 UNION ALL SELECT 1 FROM usage_v1 UNION ALL SELECT 1 FROM counts UNION ALL SELECT 1 FROM interest UNION ALL SELECT 1 FROM observations LIMIT 1').toArray().length) {
       await this.earlierAlarm((today+1)*dayMs+60000);
     }
   }

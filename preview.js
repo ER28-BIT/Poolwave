@@ -1,3 +1,4 @@
+import {introMarkup,launchTour,demoLabel} from './tour.js'
 import {active,ready,action,trial,plans,expired} from './access.js'
 const dialog=document.createElement('dialog')
 dialog.id='threshold'
@@ -37,8 +38,9 @@ export function install(portal,travel){
   await ready
   if(dialog.open||document.querySelector('#proPass[open]'))return
   const pro=inPro()
-  dialog.className='tierPicker'
-  dialog.innerHTML=`
+  const intro=!membership&&!active()&&!expired()
+  dialog.className=intro?'proIntro':'tierPicker'
+  dialog.innerHTML=intro?introMarkup():`
    <button class="dismiss" aria-label="Close">×</button>
    <div class="kicker">POOLWAVE　/　${membership?'MEMBERSHIP':'DISCOVERY'}</div>
    <h2 id="worldTitle" tabindex="-1">${membership?'What does Membership add?':'Choose how you explore'}</h2>
@@ -57,6 +59,7 @@ export function install(portal,travel){
      <b>Research a position</b>
      <p>Compare staking liquidity, model a TX sale and see up to 48 hours of SOL exit history.</p>
      <div class="pwPrice"><strong>$5/month billed annually</strong><br>60 USDC upfront or 8 USDC for 30 days</div>
+     ${!active()&&!expired()?'<button class="tryDemo">'+demoLabel+'</button>':''}
      <button class="spaceChoice">${pro?'Stay in Pro Space':action()}</button>
     </section>
     <section class="memberTier">
@@ -76,13 +79,16 @@ export function install(portal,travel){
      history.replaceState(history.state,'',location.pathname+location.search)
   }
   dialog.querySelector('.pwPlans').onclick=()=>{dialog.close();openPlans()}
+  const demo=()=>launchTour(()=>dialog.querySelector('.spaceChoice').click())
+  const demoButton=dialog.querySelector('.tryDemo')
+  if(demoButton)demoButton.onclick=demo
   const select=async next=>{
    if(next&&!active()){
     if(expired()){dialog.close();openPlans();return}
     const button=dialog.querySelector('.spaceChoice')
     button.disabled=true
     try{
-     if(!await trial(count))return
+     if(!await trial(count,demo))return
      if(!active()){dialog.close();openPlans();return}
     }catch{dialog.querySelector('.foot').textContent='Sign-in unavailable. Retry with a Solana wallet.';return}
     finally{button.disabled=false}
@@ -96,9 +102,9 @@ export function install(portal,travel){
     else history.replaceState(history.state,'',location.pathname+location.search)
    }
   }
-  dialog.querySelector('.seaChoice').onclick=()=>select(false)
+  if(!intro)dialog.querySelector('.seaChoice').onclick=()=>select(false)
   dialog.querySelector('.spaceChoice').onclick=()=>select(true)
-  dialog.querySelector('.watchChoice').onclick=()=>{
+  if(!intro)dialog.querySelector('.watchChoice').onclick=()=>{
    dialog.close()
    count('tier_preview')
    if(pro)count('tier_pro_preview')
@@ -108,7 +114,7 @@ export function install(portal,travel){
   dialog.showModal()
   dialog.querySelector('h2').focus({preventScroll:true})
   dialog.scrollTop=0
-  count('pro_comparison_view')
+  if(!intro)count('pro_comparison_view')
   if(membership){count('tier_members');if(pro)count('tier_pro_members')}
  }
  window.addEventListener('pw-pro-gate',()=>compare())
