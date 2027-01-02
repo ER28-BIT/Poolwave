@@ -11,7 +11,7 @@ async function rpc(ids,minContextSlot,fetcher,urls){
   try{
    const params=[ids,{encoding:'base64',commitment:'confirmed',minContextSlot,
     dataSlice:{offset:0,length:minContextSlot?11000:1544}}]
-   const res=await fetcher(endpoint,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(4000),
+   const res=await fetcher(endpoint,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(endpoint===providers[1]?9500:3000),
     headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getMultipleAccounts',params})})
    if(!res.ok){reasons.push(res.status);continue}
    const {result,error}=await res.json(),slot=result?.context?.slot
