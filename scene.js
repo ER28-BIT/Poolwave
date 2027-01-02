@@ -243,6 +243,11 @@ export function show(pools,index,select,format){
   const value=document.createElement('small');value.textContent=pool.dex+' · '+(pool.activity?pool.swaps.toLocaleString()+' swaps':format(pool.liq))
   tag.append(value);el.append(tag);$('labels').append(el)
   el.dataset.pool=pool.id
+  if(pool.assets){
+   const chip=document.createElement('span')
+   chip.className='backingMark';chip.setAttribute('role','img')
+   el.append(chip)
+  }
   if(pool.ring){
    el.insertAdjacentHTML("afterbegin",orbitSVG(pool.ring))
    const note=document.createElement("span");note.className="ringLabel";note.textContent="Reserve change · "+describe(pool.ring[5]);el.append(note)

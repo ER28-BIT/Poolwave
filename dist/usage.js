@@ -1,7 +1,7 @@
 // No wallet, URL, IP, or device fingerprint. Persistent counting is optional.
 const params=new URLSearchParams(location.search)
 const edition=document.documentElement.dataset.region||'global'
-function selected(){const q=new URLSearchParams(location.search);return q.get('network')==='tx'?'TX':q.get('token')||'SOL'}
+function selected(){const q=new URLSearchParams(location.search);const value=q.get('token')||'SOL';return q.get('network')==='tx'?'TX':(['TX','SOL','USDC','XSGD','JitoSOL','JUP','BONK'].includes(value)?value:'custom')}
 const key='pw.visits.v1'
 const blocked=navigator.globalPrivacyControl||navigator.doNotTrack==='1'
 const uuid=()=>crypto.randomUUID().replaceAll('-','')

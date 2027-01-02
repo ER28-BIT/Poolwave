@@ -1,3 +1,5 @@
+import {tokenKey,isKey,shortKey,dexRows} from './mint.mjs'
+import {inspector} from './pool-inspector.js'
 import {count} from './preview.js'
 import {attachRings,describe,orbitSVG,ringDetails} from './rings.mjs'
 import {installHistory} from './history-ui.mjs'
@@ -19,6 +21,7 @@ import {share} from './share.js'
 import {show,colors,playback} from './scene.js'
 import tokens from './dist/tokens.json'
 const $=id=>document.getElementById(id)
+const inspect=inspector()
 const renderHistory=installHistory($('executionHistory'),executionOrbit)
 const paths={
  camera:'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
@@ -36,7 +39,16 @@ const api='https://api.geckoterminal.com/api/v2/networks/solana/'
 const params=new URLSearchParams(location.search)
 setup()
 const isTX=params.get('token')==='TX'||params.get('network')==='tx'
-let symbol=Object.hasOwn(tokens,params.get('token'))?params.get('token'):'SOL'
+const requestedMint=params.get('mint')??params.get('token')
+let symbol=tokenKey(requestedMint,tokens)??'SOL'
+const mintOf=key=>tokens[key]??key
+const custom=()=>!Object.hasOwn(tokens,symbol)
+const display=()=>custom()?shortKey(symbol):symbol
+if(!isTX&&requestedMint&&tokenKey(requestedMint,tokens)&&location.protocol!=='file:'){
+ const canonical=new URL(location.href)
+ canonical.searchParams.delete('mint');canonical.searchParams.set('token',symbol)
+ history.replaceState(null,'',canonical)
+}
 const market=!isTX&&markets.includes(params.get('pair'))?params.get('pair'):null
 let activity=!isTX&&params.get('mode')==='activity',lastFrame
 const defaultLegend=$('legend').innerHTML
@@ -79,13 +91,15 @@ const compact=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD',notat
 const price=v=>'$'+Number(v).toLocaleString('en-US',{maximumSignificantDigits:6,minimumFractionDigits:2})
 const names={orca:'Orca',raydium:'Raydium','raydium-clmm':'Raydium CLMM',meteora:'Meteora','meteora-dlmm':'Meteora DLMM',pumpswap:'PumpSwap'}
 function parse(rows){
- return rank(rows.map(({attributes:a,relationships:r})=>{
-  const dex=r.dex.data.id,base=r.base_token.data.id==='solana_'+tokens[symbol]
-  if(!base&&r.quote_token.data.id!=='solana_'+tokens[symbol])return null
+ return rank(rows.map(({attributes:a,relationships:r,provider})=>{
+  if(!a||!isKey(a.address)||typeof a.name!=='string'||typeof r?.dex?.data?.id!=='string'||
+   ![r.base_token?.data?.id,r.quote_token?.data?.id].every(id=>typeof id==='string'&&id.startsWith('solana_')&&isKey(id.slice(7))))return null
+  const dex=r.dex.data.id,base=r.base_token.data.id==='solana_'+mintOf(symbol)
+  if(!base&&r.quote_token.data.id!=='solana_'+mintOf(symbol))return null
   const m=a.transactions?.m5
   if(!m||!activityStats(m))return null
-  return {assets:[r.base_token.data.id,r.quote_token.data.id],id:a.address,name:a.name,dex:names[dex]||dex,base,activity,price:Number((base?a.base_token_price_usd:a.quote_token_price_usd)??a.token_price_usd),liq:Number(a.reserve_in_usd),vol:Number(a.volume_usd?.h24),missingVolume:a.volume_usd?.h24==null,buys:m.buys,sells:m.sells,swaps:m.buys+m.sells,delta:base?a.price_change_percentage?.h24:null}
- }).filter(p=>p&&p.liq>0&&p.price>0&&Number.isFinite(p.vol)&&/^[A-Za-z0-9]+$/.test(p.id)),activity)
+  return {provider,assets:[r.base_token.data.id,r.quote_token.data.id],id:a.address,name:a.name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,64),dex:Object.hasOwn(names,dex)?names[dex]:dex.slice(0,28),base,activity,price:Number((base?a.base_token_price_usd:a.quote_token_price_usd)??a.token_price_usd),liq:Number(a.reserve_in_usd),vol:Number(a.volume_usd?.h24),missingVolume:a.volume_usd?.h24==null,buys:m.buys,sells:m.sells,swaps:m.buys+m.sells,delta:base?a.price_change_percentage?.h24:null}
+ }).filter(p=>p&&p.liq>0&&p.price>0&&Number.isFinite(p.price)&&Number.isFinite(p.liq)&&Number.isFinite(p.vol)&&p.vol>=0),activity)
 }
 async function request(url){
  const response=await fetch(window.localAssets?.[url]??url,{signal:AbortSignal.timeout(11000)})
@@ -110,7 +124,7 @@ function plot(list,p){
   }
   return
  }
- $('charttitle').textContent=symbol+' price · '+vals.length+'h'
+ $('charttitle').textContent=display()+' price · '+vals.length+'h'
  change($('delta'),p.delta)
  const low=Math.min(...vals),high=Math.max(...vals),color=vals.at(-1)>=vals[0]?'#54edc6':'#ff879e'
  const points=vals.map((v,i)=>[i*(w-16)/(vals.length-1)+8,high===low?90:165-150*(v-low)/(high-low)])
@@ -120,7 +134,7 @@ function plot(list,p){
  c.fillStyle=color;c.beginPath();c.arc(...points.at(-1),6,0,7);c.fill()
 }
 const track=tradeFeed(request,api,flash,$('trade'))
-$('compare').onclick=()=>compare(market?all:pools,market?page*5+active:active,symbol,$('fresh').textContent,compact,price,modal)
+$('compare').onclick=()=>compare(market?all:pools,market?page*5+active:active,display(),$('fresh').textContent,compact,price,modal)
 const sessions=new Map()
 let replay=false,interval,baseline
 function frames(){
@@ -170,15 +184,20 @@ function select(i){
  readout.onclick=()=>{count("pro_ring_explore");modal("Reserve history",ringDetails(ring))}
  $('details').hidden=false
  $('isolate').hidden=false
- $('report').hidden=$('routes').hidden=replay||['USDC','XSGD'].includes(symbol)||location.protocol==='file:'
+ $('report').hidden=$('routes').hidden=replay||custom()||['USDC','XSGD'].includes(symbol)||location.protocol==='file:'
  $('stakelens-assessment').parentNode.hidden=replay
  $('shift').textContent=p.move==null?'Waiting for a second observation':(p.move>0?'+':'')+compact(p.move)+' liquidity vs '+baseline
  $('shift').style.color=p.move==null||!p.move?'#bdc7de':p.move>0?'#67ffce':'#ff89ab'
  $('focus').style.setProperty('--tone',colors[i]);$('pair').textContent=p.name
  $('dex').textContent=p.dex;$('dex').insertAdjacentHTML('beforeend',icon('link'))
  $('dex').href='https://www.geckoterminal.com/solana/pools/'+p.id
- $('source').href=market?api+'pools/'+p.id:api+'tokens/'+tokens[symbol]+'/pools?page=1'
+ $('source').href=market?api+'pools/'+p.id:api+'tokens/'+mintOf(symbol)+'/pools?page=1'
  $('source').innerHTML='Data by CoinGecko · GeckoTerminal '+icon('link')
+ if(p.provider==='dexscreener'){
+  $('dex').href='https://dexscreener.com/solana/'+p.id
+  $('source').href='https://api.dexscreener.com/token-pairs/v1/solana/'+mintOf(symbol)
+  $('source').innerHTML='Pool data by DEX Screener '+icon('link')
+ }
  $('liq').textContent=compact(p.liq);$('vol').textContent=compact(p.vol)
  for(const k of ['liq','vol'])$(k).title=price(p[k])
  $('swaps').textContent=p.swaps.toLocaleString()
@@ -222,6 +241,7 @@ function select(i){
  position(symbol,p,ko,!replay&&location.protocol!=='file:')
  track(p,live)
  show(pools,i,choosePool,compact)
+ inspect(pools,p,mintOf(symbol),display(),lastFrame,live,replay)
  renderHistory(p,{replay,symbol})
  const key=symbol+p.id, prior=candles.get(key)
  plot(replay?null:(!live||Date.now()-prior?.at<300000)?prior?.list:null,p)
@@ -283,8 +303,9 @@ function render(data,isLive){
  select(Math.max(0,pools.findIndex(p=>p.id===id)))
 }
 async function poolFeed(k,reset){
- const url=api+'tokens/'+tokens[k]+'/pools?page=1'
- const id='pw.feed.v1.'+tokens[k]
+ const turnKey=symbol
+ const url=api+'tokens/'+mintOf(k)+'/pools?page=1'
+ const id='pw.feed.v1.'+mintOf(k)
  if(market&&reset){
   try{
    const entry=JSON.parse(sessionStorage.getItem(id))
@@ -292,8 +313,15 @@ async function poolFeed(k,reset){
    if(age>=0&&age<45000&&Array.isArray(entry.data))return {...entry,reused:true}
   }catch{}
  }
- const {data}=await request(url)
- if(!Array.isArray(data))throw Error('Invalid feed')
+ let data
+ try{
+  data=(await request(url)).data
+  if(!Array.isArray(data)||(!market&&!parse(data).length))throw Error('No priced pools')
+ }catch(error){
+  if(market||turnKey!==symbol)throw error
+  const mint=mintOf(k)
+  data=dexRows(await request('https://api.dexscreener.com/token-pairs/v1/solana/'+mint),mint)
+ }
  const entry={data,time:Date.now()}
  try{sessionStorage.setItem(id,JSON.stringify(entry))}catch{}
  return entry
@@ -305,11 +333,13 @@ async function refresh(reset=false){
  if(reset){
   $('executionMode').hidden=true;localQuote(null,false);lastFrame=null;stop();replay=false;$('fresh').disabled=false;$('isolate').hidden=true
   document.body.classList.remove('replaying')
-  position(null,null,ko,false);track(null,false);pools=[];$('details').hidden=true;show([],0,select,compact)
-  $('snap').disabled=true;$('symbol').textContent=market?market.replace('-',' / '):key
+  inspect([],null);position(null,null,ko,false);track(null,false);pools=[];$('details').hidden=true;show([],0,select,compact)
+  $('snap').disabled=true;$('symbol').textContent=market?market.replace('-',' / '):display()
+  $('symbol').classList.toggle('mintKey',custom())
+  $('choose').title=custom()?key:'Select a token or paste a mint'
   $('coin').innerHTML=coin(key);$('price').textContent=$('change').textContent=''
   $('fresh').textContent='Fetching pools…';$('fresh').classList.remove('live')
-  if(!market){
+  if(!market&&!custom()){
    try{
     const local=cached.get(key)||await request('data/'+key+'.json')
     if(turn===epoch)render(local,false)
@@ -341,6 +371,10 @@ async function refresh(reset=false){
    }catch{}
   }
   if(turn!==epoch)return
+  if(custom()&&!parse(res.data).length&&!pools.length&&!replay){
+   $('fresh').textContent='No priced pools for this mint · Retry'
+   return
+  }
   if(market&&!res.data.length&&!pools.length&&!replay){
    $('fresh').textContent=limited?'Rate limited · Retry in a minute':
     available.length<feeds.length?'Partial data · Retry':'No first-page matches · Retry'
@@ -351,7 +385,7 @@ async function refresh(reset=false){
   render(data,!reused);cached.set(key,data)
  }catch{
   if(turn===epoch&&!replay){
-   track(null,false);live=false;if(pools[active])localQuote(pools[active],false);$('fresh').classList.remove('live')
+   track(null,false);live=false;if(pools[active]){localQuote(pools[active],false);inspect(pools,pools[active],mintOf(symbol),display(),lastFrame,false,false)};$('fresh').classList.remove('live')
    $('fresh').textContent=pools.length?'Saved · '+stamp():'Unavailable · Retry'
    if(market&&pools.length)$('coverage').textContent='Refresh incomplete · showing previous results.'
   }
@@ -367,15 +401,35 @@ function modal(title,body){
 $('close').onclick=()=>$('modal').close()
 $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').close()}
 $('choose').onclick=()=>{
- modal('Select an asset',Object.entries({...tokens,TX:'TX DEX / USTX'}).map(([k,id])=>'<button class="pick" data-token="'+k+'"><span class="coin">'+coin(k)+'</span>'+k+'<small>'+(k==='TX'?id:id.slice(0,5)+'…'+id.slice(-5))+'</small></button>').join(''))
- document.querySelectorAll('.pick').forEach(el=>el.onclick=()=>{
-  if(market||isTX||el.dataset.token==='TX'){location.assign('/?token='+el.dataset.token+(el.dataset.token==='TX'?'':suffix)+(activity&&el.dataset.token!=='TX'?'&mode=activity':''));return}
-  symbol=el.dataset.token;pinned=null;$('warning').hidden=true;params.delete('pool');$('modal').close()
+ modal('Select an asset',`<form id="mintSearch">
+ <label for="mintInput">Solana token mint</label>
+ <div><input id="mintInput" type="text" placeholder="Paste mint" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="mintHelp"><button class="action" type="submit">Explore</button></div>
+ <small id="mintHelp">Use a public mint address only. Pool availability varies.</small></form>`+Object.entries({...tokens,TX:'TX DEX / USTX'}).map(([k,id])=>'<button class="pick" data-token="'+k+'"><span class="coin">'+coin(k)+'</span>'+k+'<small>'+(k==='TX'?id:id.slice(0,5)+'…'+id.slice(-5))+'</small></button>').join(''))
+ const field=$('mintInput')
+ if(custom()&&!isTX)field.value=symbol
+ $('mintSearch').onsubmit=e=>{
+  e.preventDefault()
+  const mint=field.value.trim()
+  if(!isKey(mint)){
+   $('mintHelp').setAttribute('role','alert')
+   $('mintHelp').textContent='Enter a Solana mint that decodes to 32 bytes in base58.'
+   field.focus();return
+  }
+  pick(tokenKey(mint,tokens))
+ }
+ document.querySelectorAll('.pick').forEach(el=>el.onclick=()=>pick(el.dataset.token))
+ function pick(key){
+  if(market||isTX||key==='TX'){location.assign('/?token='+key+(key==='TX'?'':suffix)+(activity&&key!=='TX'?'&mode=activity':''));return}
+  symbol=key;pinned=null;$('fresh').onclick=()=>refresh();$('warning').hidden=true;params.delete('pool');$('modal').close()
   if(location.protocol!=='file:')window.history.replaceState(null,'','?token='+symbol+suffix+(activity?'&mode=activity':''));refresh(true)
- })
+ }
 }
+$('mintPick').hidden=isTX
+$('mintPick').onclick=()=>{$('choose').click();$('mintInput').focus();$('mintInput').select()}
 $('guide').onclick=()=>ko?modal('풀 지도 사용법','<p>자산이나 거래쌍을 선택하고 구를 눌러 풀을 비교하세요. 좌우로 드래그하면 지도가 회전합니다.</p><p>유동성 모드에서는 구의 크기가 풀의 달러 기준 유동성을 나타냅니다. 화면마다 상대적인 크기로 표시되며, 24시간 거래량순으로 정렬됩니다.</p><p>거래 활동 모드에서는 최근 5분 거래 수가 많을수록 구가 큽니다. 청록색은 매수, 분홍색은 매도 비율입니다. 기준은 풀 이름의 첫 번째 토큰입니다. 밝기는 24시간 거래량을 현재 유동성으로 나눈 회전율을 나타냅니다.</p><p>체결 비교는 해당 자산의 예상 매도 금액을 두 경로에서 비교합니다. 선택한 풀에만 한정되지 않습니다. 원화 환산값은 일일 환율 기준이며 국내 거래소의 호가가 아닙니다.</p><p>최근 관측값은 이 탭에서 최대 60개까지 재생할 수 있습니다. TX 화면과 외부 서비스는 영어로 제공됩니다.</p>'):modal('Reading the pool map',`
-<p>Choose a Solana token and tap a sphere to inspect a pool. Drag horizontally to rotate the view.</p>
+<p>Choose a Solana token or paste its mint. Tap a sphere to inspect the pool. Drag to rotate.</p>
+<p><b>✓ Verified backing</b> compares on-chain SOL, USDC and USDT vault balances with reported liquidity. <b>! Thin backing</b> falls below the coverage threshold. <b>≠</b> indicates a mismatch. <b>?</b> means unverified. Open Vaults &amp; calculation for the thresholds and source accounts. Token names can be imitated.</p>
+<p><b>Pool depth</b> models a sale into the selected pool. Compare live quotes can use different pools. Unsupported fees or ranges are left unquoted.</p>
 <p><b>Activity</b> ranks and sizes spheres by five-minute swaps. The ring shows buys in teal and sells in pink for the first token in the pool. Glow increases with 24-hour volume divided by current reserves, up to 10×. Turnover measures trading intensity, not returns or wallet counts.</p><p><b>Liquidity mode size</b> reflects reported USD liquidity on a cube-root scale, with a minimum radius for visibility. The map shows up to five pools ranked by 24-hour volume from the first results page. Opening a shared link reserves a spot for that pool. Colors distinguish pools.</p>
 <p>Curves connect the selected pool to pools with a shared asset. Brighter links share both assets. Teal trails move inward when reported USD liquidity rises, pink outward when it falls. Prices can move these totals without any transfers.</p><p>Replay keeps the last 60 successful readings per asset in this tab. Playback steps through observations, regardless of elapsed time. Latest resumes updates.</p><p>Drag to rotate. Hover, focus or tap a sphere to preview its activity. Compare two pools from one snapshot. A bright ring marks a newly sampled base-token trade from the last minute, inward for buys and outward for sells. Samples refresh every 20 seconds for the selected live pool.</p><p><b>Pulse speed</b> increases with swaps in the last five minutes. Green particles spiral inward for buys and pink particles spiral outward for sells. Their proportions reflect aggregate counts. Buys and sells refer to the first token in each pair. Price and hourly closes refer to your selected token. The 24h change appears for base tokens.</p>
 <p>CoinGecko’s public GeckoTerminal feed refreshes every minute. Saved views show the original retrieval time in UTC. Use Snapshot to save a still or share the live pool link.</p>`)
@@ -390,12 +444,16 @@ function snapshot(){
  }
  text(ko?'풀웨이브   /   솔라나':'Poolwave by MeasureTwice   /   Solana',55,70,27,'#66f6d1')
  text(p.name,55,185,64)
- text(p.dex+'   ·   '+symbol+' '+price(p.price),55,245,28,'#c2cce2')
+ text(p.dex+'   ·   '+display()+' '+price(p.price),55,245,28,'#c2cce2')
  ;[[ko?'유동성':'Liquidity',compact(p.liq)],[ko?'24시간 거래량':'24h volume',compact(p.vol)],[ko?'5분 거래 건수':'5m swaps',p.swaps]].forEach(([k,v],i)=>{
   text(k,55,340+i*64,26,'#a7b1ca');text(v,315,340+i*64,30)
  })
+ const backing=p.proof
+ if(live&&backing?.ratio!=null&&Date.now()-backing.at<90000){
+  text('Vault coverage  '+compact(backing.usd)+' in '+backing.anchors.join(' + ')+'  /  '+(backing.ratio*100<.01?'<0.01':(backing.ratio*100).toFixed(2))+'%',55,515,20,backing.status==='backed'?'#66f6d1':'#ffd394')
+ }
  text((ko?(replay?'다시보기':live?'관측':'저장됨'):replay?'Replay':live?'Observed':'Saved')+'   '+stamp(),55,565,21)
- text('Data by CoinGecko / GeckoTerminal',55,615,20,'#a7b1ca')
+ text(p.provider==='dexscreener'?'Data by DEX Screener':'Data by CoinGecko / GeckoTerminal',55,615,20,'#a7b1ca')
  const selected=new Image()
  const source='gem'+[4,2,5,1,3][active]+'.webp'
  const link=new URL(location.href);link.search='';link.searchParams.set('token',symbol);link.searchParams.set('pool',p.id);if(market)link.searchParams.set('pair',market);if(activity)link.searchParams.set('mode','activity');link.searchParams.set('region',region)
@@ -427,8 +485,16 @@ if(isTX){
  document.title='TX / USTX · Poolwave'
  txMap(modal)
 }else{
-refresh(true)
-setInterval(()=>{if(!document.hidden)refresh()},60000)
+if(requestedMint&&!market&&!tokenKey(requestedMint,tokens)){
+ $('symbol').textContent='Choose mint'
+ $('snap').disabled=true
+ $('fresh').textContent='Invalid mint · Choose another asset'
+ $('fresh').onclick=()=>$('choose').click()
+ $('choose').click()
+ $('mintHelp').textContent='Invalid mint. Paste a public Solana token mint or choose an asset.'
+ $('mintHelp').setAttribute('role','alert')
+}else refresh(true)
+setInterval(()=>{if(!document.hidden&&epoch)refresh()},60000)
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&Date.now()-Date.parse(at)>60000)refresh()
 })

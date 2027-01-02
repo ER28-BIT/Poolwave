@@ -17,7 +17,7 @@ function page(search, origin='https://stakelens.onrender.com', world='ocean', pr
   const body={dataset:{world},classList:{contains:()=>false}};
   const document = {getElementById:k=>elements[k], querySelector:()=>({content:origin}),documentElement:{dataset:{}},body};
   class MutationObserver { constructor(cb){callbacks.push(cb);} observe(){} }
-  runInNewContext(source, {document, location, URLSearchParams, URL, MutationObserver,navigator:{globalPrivacyControl:privacy}});
+  runInNewContext(source, {window:{},document, location, URLSearchParams, URL, MutationObserver,navigator:{globalPrivacyControl:privacy}});
   return {location, link, preview, dex, details, panel, action, offer, headline, meta, help, agent, title, size, body,
     refresh:()=>callbacks.forEach(cb=>cb())};
 }
@@ -42,7 +42,7 @@ test('selection changes clear stale links and reject invalid pools, origins and 
 });
 
 test('paid exit CTA preserves allowlisted asset, selected size, seller and privacy-aware source',()=>{
-  for(const [world,privacy,source] of [['ocean',false,'poolwave'],['cosmos',false,'poolwave_pro'],['cosmos',true,'poolwave']]){
+  for(const [world,privacy,source] of [['ocean',false,'poolwave'],['cosmos',false,'poolwave_pro'],['cosmos',true,undefined]]){
     const p=page('',undefined,world,privacy);
     for(const asset of ['SOL','JitoSOL','JUP','BONK']){
       for(const amount of ['100','500','1,000','2,000']){
@@ -50,7 +50,7 @@ test('paid exit CTA preserves allowlisted asset, selected size, seller and priva
         assert.equal(p.action.hidden,false);assert.equal(p.offer.hidden,false);
         const u=new URL(p.action.href),params=new URLSearchParams(u.hash.slice(1));
         assert.equal(u.origin,'https://stakelens-billing.onrender.com');assert.equal(u.pathname,'/checkout');
-        assert.deepEqual(Object.fromEntries(params),{asset,positionUsd:amount.replace(',',''),source});
+        assert.deepEqual(Object.fromEntries(params),{asset,positionUsd:amount.replace(',',''),...(source?{source}:{})});
         assert.match(p.headline.textContent,/0\.02 USDC/);assert.match(p.meta.textContent,/Preview free/);
         assert.match(p.help.textContent,/Desktop Phantom.*Reference pool may differ/);
         assert.match(p.agent.textContent,/x402 buyer guide/);

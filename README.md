@@ -81,3 +81,52 @@ identifiers, wallets, quotes or reports. Retried updates can only raise that
 process's total. Reads return only daily aggregates. Run
 `node --test test/*.cjs` after `npm ci` to test the handoff and restart behavior.
 Keep the namespace and migration history when deploying updates.
+
+## Mint search and pool evidence
+
+Choose **Find mint** or paste any base58 Solana mint in the asset picker.
+Shared links accept `?mint=<address>` and `?token=<address>`. Matching a
+known mint retains its existing asset features. Single-mint searches use
+GeckoTerminal with a DEX Screener fallback. Address syntax
+does not prove a token exists. Empty results never substitute SOL. Usage
+events group custom mints as `custom`. They do not include the typed address.
+
+The map still sizes spheres by the selected feed metric. Each badge and
+the **Pool depth** panel refer to a specific pool address. The browser reads up to
+five distinct pools at confirmed commitment using PublicNode. A discovery
+read determines account addresses. The second read must match the
+program, configuration, mints and vaults and contains the pool, its vaults,
+mint decimals, fee configuration, current tick array where applicable and
+slot clock together. The tab reuses matching requests for up to 24 seconds. Saved data and
+replays do not use live badges. Results expire within 90 seconds.
+
+- A check mark means measured reference assets cover at least 40% of
+  reported USD liquidity if one side qualifies, or 80% if both qualify.
+  These are Poolwave screening thresholds, chosen to allow a 20% tolerance
+  around a balanced pool. Above 120% is a mismatch. Low coverage can reflect
+  one-sided positions. A question mark means the check is unavailable.
+- Wrapped SOL uses a recent Coinbase Exchange SOL-USD trade. USDC and USDT
+  use a nominal dollar. Other mints contribute no reference value even
+  when their symbols match. Vault evidence cannot certify a token, lock,
+  redeemability, price or exit. Displayed balances deduct known protocol
+  and fund fees or pending PnL where applicable. They can include LP fees.
+- Raydium AMM v4 and CPMM use the constant product reserve model.
+  Orca Whirlpools and Raydium CLMM walk the current array in the sell
+  direction. The model stops at incomplete coverage, a gap, or a vault
+  limit. It estimates spot deviation including the pool fee. It does not
+  route, sign or place trades. Variable fees, unsupported order types,
+  Token-2022 extensions and PumpSwap do not get a simulated fill.
+  Other programs remain unverified.
+
+Layout references are Raydium SDK v2 (CLMM, CPMM and liquidity layouts),
+Orca whirlpools-client v7 and the PumpSwap IDL. Update the layout guards
+and regression checks before supporting new program versions.
+
+Run `node --test *.test.mjs test/*.test.cjs`, `npm run build` and
+`npm run deploy:check` before release.
+
+After discovery, PublicNode reads each pool separately, with at most two
+requests running at once and the selected pool first in line. As with the market feed, the
+public data providers can see network requests. No account cookies or
+page URL accompany the direct requests. Coinbase Exchange supplies the SOL
+reference. Upstream failures leave the check unverified.

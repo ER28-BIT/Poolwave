@@ -4,7 +4,7 @@ const proKinds=['pro_portal_view','pro_portal_open','pro_comparison_view','pro_e
 const id=x=>typeof x==='string'&&/^[0-9a-f]{32}$/.test(x)
 export function validUsage(m){
  if(!m||Object.keys(m).length!==7||!id(m.id)||!['public','internal','automated'].includes(m.group)||
- !['global','kr','sg','pk'].includes(m.edition)||!['SOL','JitoSOL','JUP','BONK','USDC','XSGD','TX'].includes(m.asset))return false
+ !['global','kr','sg','pk'].includes(m.edition)||!['SOL','JitoSOL','JUP','BONK','USDC','XSGD','TX','custom'].includes(m.asset))return false
  if(tierKinds.includes(m.kind))return m.pool===''&&(m.visitor===''||id(m.visitor))
  if(pollKinds.includes(m.kind))return m.pool===''&&m.visitor===''
  if(proKinds.includes(m.kind))return m.pool===''&&m.visitor===''

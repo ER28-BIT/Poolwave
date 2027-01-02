@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#060915"><meta name="stakelens-origin" content="https://stakelens.onrender.com"><title>Poolwave by MeasureTwice · Solana liquidity explorer</title><link rel="stylesheet" href="style.css?v=research6"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><meta name="description" content="Poolwave by MeasureTwice brings Solana liquidity and trading activity to life in 3D. Explore real market data and share a timestamped snapshot."><meta property="og:title" content="Poolwave by MeasureTwice"><meta property="og:description" content="Is the biggest liquidity pool the busiest? Explore Solana in 3D."><link rel="service-doc" href="/llms.txt"><link rel="alternate" type="application/json" href="/.well-known/x402" title="StakeLens mainnet offers"><link rel="stylesheet" href="/position.css"><link rel="stylesheet" href="worlds.css?v=worlds6"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#060915"><meta name="stakelens-origin" content="https://stakelens.onrender.com"><title>Poolwave by MeasureTwice · Solana liquidity explorer</title><link rel="stylesheet" href="style.css?v=research6"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon192.png"><meta name="description" content="Poolwave by MeasureTwice brings Solana liquidity and trading activity to life in 3D. Explore real market data and share a timestamped snapshot."><meta property="og:title" content="Poolwave by MeasureTwice"><meta property="og:description" content="Is the biggest liquidity pool the busiest? Explore Solana in 3D."><link rel="service-doc" href="/llms.txt"><link rel="alternate" type="application/json" href="/.well-known/x402" title="StakeLens mainnet offers"><link rel="stylesheet" href="/position.css"><link rel="stylesheet" href="worlds.css?v=worlds6"><link rel="stylesheet" href="/backing.css?v=1"></head>
 <body>
 <link rel="stylesheet" href="/network.css?v=tx3">
 <header>
@@ -23,7 +23,7 @@
 <button id="choose" aria-haspopup="dialog" aria-label="Select asset"><span id="coin"></span><span id="symbol">SOL</span><span data-icon="down"></span></button>
 <div id="modes" role="group" aria-label="Sphere size" hidden><button id="liquidityMode">Liquidity</button><button id="activityMode">Activity</button><button id="executionMode" aria-haspopup="dialog" hidden>Execution ↗</button></div>
 <div class="price"><span id="price"></span> <span id="localTop" hidden></span> <span id="change"></span></div>
-<button id="fresh" title="Refresh market data">Fetching pools…</button> <button id="pairs" hidden>Pairs ↗</button>
+<button id="fresh" title="Refresh market data">Fetching pools…</button> <button id="pairs" hidden>Pairs ↗</button> <button id="mintPick" hidden aria-haspopup="dialog">Find mint</button>
 </div>
 <button id="isolate" hidden aria-pressed="false">Focus pool</button><div id="legend"><span data-icon="size">Liquidity</span><span data-icon="pulse">5m swaps</span></div>
 <div class="controls"><button data-icon="minus" aria-label="Zoom out" title="Zoom out" id="minus"></button><button data-icon="plus" id="plus" title="Zoom in" aria-label="Zoom in"></button><button data-icon="target" id="reset" title="Reset camera" aria-label="Reset camera"></button><button data-icon="pause" id="play" aria-label="Pause motion" title="Pause motion"></button></div>
@@ -37,6 +37,18 @@
 <small id="coverage"></small>
 </div>
 <p role="status" id="warning"  hidden>Shared pool unavailable. Showing another pool.</p><h1 id="pair"></h1><a id="dex" target="_blank" rel="noopener"></a><p><a id="stakelens-assessment" class="action" hidden>Assess exit cost</a></p>
+<section id="poolCheck" hidden aria-label="Liquidity backing and depth">
+<div class="backingHead"><strong id="backingState" role="status"></strong><span>Fee tier <b id="tierFee"></b></span></div>
+<div id="backingBar" hidden><div id="backingFill"></div></div>
+<div id="backingAmount"></div>
+<div class="depthLine"><div><b>Pool depth</b><label id="depthLabel" for="depthSize">Sell size · USD</label></div><input id="depthSize" type="number" min="0.01" max="1000000000" step="any" inputmode="decimal" value="1000"></div>
+<div id="depthOutput" role="status"><strong id="depthResult"></strong><small id="depthCost"></small></div>
+<details><summary>Vaults &amp; calculation</summary>
+<div id="vaultList"></div>
+<p>Verified backing means matched on-chain SOL, USDC or USDT balances cover at least 40% of reported liquidity, or 80% when both assets qualify. Above 120% signals a mismatch. Stablecoins count at $1. Other tokens contribute $0 to this check.</p>
+<p>Thin backing can reflect one-sided liquidity. The check cannot establish token safety, locked funds or a guaranteed exit.</p>
+<p>Depth converts your USD size to tokens at the displayed feed price, then models a sale into this pool alone. Impact includes the swap fee and uses the on-chain spot price, which may differ from the feed. Estimates stop at unchecked ticks and exclude network fees and market movement.</p></details>
+</section>
 <button id="ringReadout"></button>
 <section id="executionHistory" aria-labelledby="executionHistoryHeading" hidden>
 <h2 id="executionHistoryHeading">Execution history · Pro</h2>
@@ -113,5 +125,5 @@
 </aside>
 </main>
 <dialog id="modal"><div class="row"><h2 id="title"></h2><button id="close" data-icon="close" aria-label="Close"></button></div><div id="content"></div></dialog>
-<script src="app.js?v=reach1" defer></script><script type="module" src="usage.js?v=reach1"></script><script src="assessment-link.js?v=reach1" defer></script>
+<script src="app.js?v=backing2" defer></script><script type="module" src="usage.js?v=backing1"></script><script src="assessment-link.js?v=backing1" defer></script>
 <script defer src="/suite.js?v=reach1"></script></body></html>
