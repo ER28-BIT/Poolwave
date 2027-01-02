@@ -1,4 +1,5 @@
 import {base58} from '@scure/base'
+import {credit,initChannels,requestChannel} from './channels.mjs'
 import {trialMessage,lifetime} from './trial-message.mjs'
 // Pro is a time pass, separate from signed reports. Access codes never appear
 // in URLs, analytics or the ledger. A payment reference is not an access code.
@@ -16,6 +17,7 @@ function reference(){
  return '1'.repeat(seed.match(/^(00)*/)[0].length/2)+s
 }
 export function initPasses(sql){
+ initChannels(sql)
  sql.exec('CREATE TABLE IF NOT EXISTS pro_wallet_trials(wallet TEXT PRIMARY KEY,owner TEXT UNIQUE,started INTEGER) WITHOUT ROWID')
  sql.exec('CREATE INDEX IF NOT EXISTS pro_trial_start ON pro_wallet_trials(started)')
  sql.exec('CREATE TABLE IF NOT EXISTS pro_sessions(session TEXT PRIMARY KEY,owner TEXT) WITHOUT ROWID')
@@ -77,6 +79,7 @@ export function passAction(sql,id,op,amount,proof,now=Date.now()){
    sql.exec('INSERT OR IGNORE INTO pro_accounts VALUES(?,0,0)',id)
    sql.exec('UPDATE pro_accounts SET trial=? WHERE id=?',now+7*day,id)
    sql.exec('INSERT INTO pro_wallet_trials VALUES(?,?,?)',proof.wallet,id,now)
+   credit(sql,'trial',id,proof.channel)
    started=true
   }
  }
@@ -93,6 +96,9 @@ export function passAction(sql,id,op,amount,proof,now=Date.now()){
  if(op==='order'&&!order&&acct.paid<=now){
   sql.exec('INSERT INTO pro_payments VALUES(?,?,?,?,0,NULL,NULL)',reference(),id,amount,now)
   order=find()
+  // Freeze credit on the initial order. Recovery and repeat checks never change it.
+  const trial=one("SELECT source FROM pro_channels WHERE kind='trial' AND key=?",id)
+  if(!proof?.private)credit(sql,'order',order.ref,trial?.source||proof?.channel)
  }
  if(!order)return state()
  if(op==='order')sql.exec('INSERT OR IGNORE INTO pro_recheck VALUES(?,?,0)',order.ref,now+180000)
@@ -159,7 +165,7 @@ export async function passRequest(req,env,get=fetch){
     valid=await crypto.subtle.verify('Ed25519',pub,Uint8Array.from(atob(sig),c=>c.charCodeAt(0)),trialMessage(address,nonce,issued))
    }catch{return reply({},401)}
    if(!valid)return reply({},401)
-   const result=await access('trial',{wallet,nonce,issued})
+   const result=await access('trial',{wallet,nonce,issued,channel:requestChannel(req.headers)})
    if(result?.conflict)return reply({},409)
    if(!result?.known)return reply({},401)
    refresh()
@@ -167,7 +173,8 @@ export async function passRequest(req,env,get=fetch){
   }
   if(['order','check'].includes(op)){
    if(![8,60].includes(amount))return reply({},400)
-   const ticket=await access(op)
+   const ticket=await access(op,op==='order'?{channel:requestChannel(req.headers),
+    private:req.headers.get('DNT')==='1'||req.headers.get('Sec-GPC')==='1'}:undefined)
    if(!ticket?.known)return reply({},401)
    if(!ticket.ref)return reply(ticket)
    const proof=await verify(ticket.ref,get)

@@ -1,15 +1,19 @@
 // No account or wallet data. Tabs are shared only with the existing sign-in
 // diagnostics. Browser-level matching is limited to people who opted in.
+import {sources} from './channels.mjs'
 const groups=['public','internal','automated']
 const valid=value=>typeof value==='string'&&/^[a-f0-9]{32}$/.test(value)
 export function validDemo(m){
- return !!m&&Object.keys(m).length===5&&m.kind==='proDemo'&&groups.includes(m.group)&&
+ return !!m&&Object.keys(m).length===(Object.hasOwn(m,'channel')?6:5)&&
+  (m.channel===undefined||sources.includes(m.channel))&&m.kind==='proDemo'&&groups.includes(m.group)&&
   valid(m.tab)&&(m.browser===''||valid(m.browser))&&['start','complete'].includes(m.stage)
 }
 export function initDemos(sql){
  sql.exec(`CREATE TABLE IF NOT EXISTS demo_v1(
   cohort TEXT,tab TEXT,browser TEXT,started INTEGER,complete INTEGER,
   PRIMARY KEY(cohort,tab)) WITHOUT ROWID`)
+ if(!sql.exec('PRAGMA table_info(demo_v1)').toArray().some(c=>c.name==='source'))
+  sql.exec('ALTER TABLE demo_v1 ADD COLUMN source TEXT')
  sql.exec('CREATE INDEX IF NOT EXISTS demo_started ON demo_v1(started)')
  sql.exec('CREATE INDEX IF NOT EXISTS signin_tab ON signin_v1(cohort,tab,opened)')
  sql.exec('CREATE INDEX IF NOT EXISTS signin_browser ON signin_v1(cohort,browser,opened)')
@@ -18,9 +22,9 @@ export function recordDemo(sql,m,now){
  if(!validDemo(m))return
  // Preserve first exposure and its consent state on retries. A completion
  // implies a start even if the initial keepalive request was dropped.
- sql.exec(`INSERT INTO demo_v1 VALUES(?,?,?,?,?)
+ sql.exec(`INSERT INTO demo_v1(cohort,tab,browser,started,complete,source) VALUES(?,?,?,?,?,?)
   ON CONFLICT(cohort,tab) DO UPDATE SET complete=max(complete,excluded.complete)`,
-  m.group,m.tab,m.browser,now,Number(m.stage==='complete'))
+  m.group,m.tab,m.browser,now,Number(m.stage==='complete'),m.channel??null)
 }
 export function demoTotals(sql,today,now){
  const from=(today-29)*86400000

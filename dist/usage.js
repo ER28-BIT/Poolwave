@@ -47,6 +47,15 @@ const memory=new Map()
 const prefix='pw.tiers.1.'+group+'.'
 function read(k){try{return sessionStorage.getItem(prefix+k)||memory.get(k)}catch{return memory.get(k)}}
 function write(k,v){memory.set(k,v);try{sessionStorage.setItem(prefix+k,v)}catch{}}
+// A fixed campaign name for this tab only. No referrer, full URL or cross-site ID.
+const channelKey='campaign'
+const tagged=params.getAll('utm_source')
+const allowedChannel=v=>v==='x'||v==='agents'
+if(!blocked&&group==='public'&&tagged.length)write(channelKey,tagged.length===1&&allowedChannel(tagged[0])?tagged[0]:'')
+window.pwChannel=()=>{
+ const v=!blocked&&group==='public'&&read(channelKey)
+ return allowedChannel(v)?v:''
+}
 // Sign-in attempts use a separate tab ID so reopening a wallet picker after
 // a cancellation does not inflate the number of tabs that never complete.
 function signInTab(){
@@ -56,7 +65,7 @@ function signInTab(){
 }
 window.pwDemoMetrics=stage=>{
  if(blocked||!crypto.randomUUID)return
- const body=JSON.stringify({kind:'proDemo',stage,group,tab:signInTab(),browser:tierOptIn?visitor:''})
+ const body=JSON.stringify({kind:'proDemo',stage,channel:window.pwChannel()||undefined,group,tab:signInTab(),browser:tierOptIn?visitor:''})
  fetch('/api/usage',{method:'POST',headers:{'Content-Type':'application/json','X-Poolwave-Event':'1'},
   credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',keepalive:true,body}).catch(()=>{})
 }

@@ -37,7 +37,7 @@ const checkout='https://stakelens-billing.onrender.com/checkout'
 function offer(p,label,args){
  const q=new URLSearchParams(args)
  const pro=document.body.dataset.world==='cosmos'
- if(!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1')q.set('source',pro?'poolwave_pro':'poolwave')
+ if(!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1')q.set('source',window.pwChannel?.()||(pro?'poolwave_pro':'poolwave'))
  const a=link(p,label+' ↗',checkout+'#'+q,'pwPrimary')
  if(pro)a.onclick=()=>window.dispatchEvent(new CustomEvent('pw-pro',{detail:'pro_checkout'}))
 }
@@ -305,7 +305,7 @@ function route(watch=false){
   box.insertBefore(price,stage)
   window.dispatchEvent(new CustomEvent('pw-demand',{detail:price}))
  }else if(mode==='change'){
-  link(tools,'Read sample report ↗','https://stakelens-billing.onrender.com/reports/liquidity-change/sample','pwPrimary')
+  link(tools,'Read sample report ↗','https://stakelens-billing.onrender.com/reports/liquidity-change/sample'+(window.pwChannel?.()?'?utm_source='+window.pwChannel():''),'pwPrimary')
   link(tools,'Agent API ↗','https://stakelens.onrender.com/developers')
   change()
  }else live()

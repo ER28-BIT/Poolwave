@@ -2,6 +2,12 @@
 
 > Explore Solana liquidity. Use StakeLens to compare indicative exits for free or buy a signed SOL reference quantity for an audit record. No trades are placed.
 
+## Try before connecting a wallet
+
+- [Poolwave Pro demo](https://poolwave.measuretwice.xyz/?utm_source=agents#preview) walks through staking, TX treasury and exit history. No wallet or trial required.
+- [StakeLens Liquidity Change sample](https://stakelens-billing.onrender.com/reports/liquidity-change/sample?utm_source=agents) compares a simulated 50 SOL exit on Raydium and Orca over 24 hours. [Free JSON](https://stakelens-billing.onrender.com/research/v1/public/liquidity-change/sample?utm_source=agents) is synthetic and unsigned. Never trade on sample values.
+- Live signed reports cost 0.05 USDC per Liquidity Change request. Inspect terms first. With permission, include the optional X-StakeLens-Source header set to agents on the initial offer request for aggregate attribution. Keep payment URLs unchanged.
+
 ## Free before paying
 
 - [Agent catalog](https://poolwave.measuretwice.xyz/agents.json)

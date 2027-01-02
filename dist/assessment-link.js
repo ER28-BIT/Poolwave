@@ -83,7 +83,7 @@ updateAssessmentLink();
         ['100','500','1000','2000'].includes(positionUsd)
       action.hidden=offer.hidden=!valid
       if(!valid){action.removeAttribute('href');return}
-      action.href='https://stakelens-billing.onrender.com/checkout#'+new URLSearchParams({asset,positionUsd,source:document.body.dataset.world==='cosmos'&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1'?'poolwave_pro':'poolwave'})
+      action.href='https://stakelens-billing.onrender.com/checkout#'+new URLSearchParams({asset,positionUsd,...(navigator.globalPrivacyControl||navigator.doNotTrack==='1'?{}:{source:window.pwChannel?.()||(document.body.dataset.world==='cosmos'?'poolwave_pro':'poolwave')})})
       const ko=title.textContent.includes('시뮬레이션')
       headline.textContent=ko?'서명된 매도 보고서 · 0.02 USDC':'Get signed exit report · 0.02 USDC'
       meta.textContent=asset+' · '+size.textContent+(ko?' · 무료 미리보기 ↗':' · Preview free ↗')

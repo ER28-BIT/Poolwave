@@ -96,3 +96,40 @@ test('sample data maintains unit conversions, price levels and partial fills',()
  assert.equal(sampleImpact(1).length,25)
  assert.equal(sampleImpact(1).at(-1),8)
 })
+
+import {initPasses,passAction} from './passes.mjs'
+import {channelTotals,requestChannel} from './channels.mjs'
+test('fixed campaign cohorts distinguish demo tabs, fresh trials and finalized passes',()=>{
+ const {sql}=setup()
+ initPasses(sql)
+ initDemos(sql)
+ const counts=()=>channelTotals(sql,Math.floor(now/day))
+ for(const tag of ['agents','x']){
+  assert.equal(requestChannel(new Headers({'X-Poolwave-Channel':tag})),tag)
+  for(const h of ['DNT','Sec-GPC'])assert.equal(requestChannel(new Headers({'X-Poolwave-Channel':tag,[h]:'1'})),'')
+ }
+ assert.equal(requestChannel(new Headers({'X-Poolwave-Channel':'other'})),'')
+ assert.equal(validDemo({...demo,channel:'other'}),false)
+ recordDemo(sql,{...demo,channel:'agents'},now)
+ recordDemo(sql,{...demo,channel:'x',stage:'complete'},now)
+ recordDemo(sql,{...demo,channel:'x',group:'internal'},now)
+ const act=(op,p,id='account',n=8)=>passAction(sql,id,op,n,p,now)
+ for(const [id,channel] of [['account','x'],['restore','agents']]){
+  const wallet='wallet'
+  const challenge=act('challenge',{wallet},id)
+  act('trial',{wallet,channel,...challenge},id)
+ }
+ const {ref}=act('order',{channel:'agents'})
+ assert.equal(counts()[0].month,0)
+ const proof={amount:8,at:now,signature:'a'.repeat(88),ref}
+ act('settle',proof)
+ act('settle',proof)
+ act('create',null,'direct')
+ const yearly=act('order',{channel:'agents'},'direct',60)
+ act('settle',{ref:yearly.ref,amount:60,at:now,signature:'b'.repeat(88)},'direct',60)
+ assert.deepEqual(counts().map(r=>({...r})),[
+  {channel:'x',demoTabs:0,trialStarts:1,month:1,year:0,converted:1},
+  {channel:'agents',demoTabs:1,trialStarts:0,month:0,year:1,converted:0},
+  {channel:'unattributed',demoTabs:0,trialStarts:0,month:0,year:0,converted:0}
+ ])
+})
