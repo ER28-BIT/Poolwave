@@ -10,8 +10,13 @@ test('discovery remains private and idempotent across process and storage restar
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pool-test-'));
   const {privateKey,publicKey}=generateKeyPairSync('ed25519');
   const code=fs.readFileSync('traffic-worker.mjs','utf8').replace(/x:'[\w-]{43}'/,"x:'"+publicKey.export({format:'jwk'}).x+"'");
+  // Mirror Wrangler bundling, including imported modules and the JSON catalog.
+  const bundled=require('esbuild').buildSync({
+    stdin:{contents:code,resolveDir:process.cwd(),loader:'js'},bundle:true,
+    write:false,format:'esm',platform:'browser',conditions:['workerd'],external:['cloudflare:workers']
+  }).outputFiles[0].text;
   function start(){
-    return new Miniflare(convertV4MiniflareOptions({modules:true,script:code,compatibilityDate:'2026-12-14',
+    return new Miniflare(convertV4MiniflareOptions({modules:true,script:bundled,compatibilityDate:'2026-12-14',
       durableObjects:{DISCOVERY:{className:'DiscoveryTotals',useSQLite:true}},
       resourcePersistencePath:dir}));
   }
@@ -33,5 +38,8 @@ test('discovery remains private and idempotent across process and storage restar
     assert.equal((await send({...row,...patch})).status,200);
   await mf.dispose();mf=start();
   const report=await send({op:'read'});
-  assert.deepEqual(await report.json(),{today:day,rows:[{day,event:'openapi',total:5}]});
+  const {today,rows,growth}=await report.json();
+  assert.deepEqual({today,rows},{today:day,rows:[{day,event:'openapi',total:5}]});
+  assert.equal(growth.passes[0].month,0);
+  assert.equal(growth.passes[0].year,0);
 });

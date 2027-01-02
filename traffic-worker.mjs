@@ -1,3 +1,4 @@
+import {poolEvidence} from './pool-evidence.mjs'
 import {channelTotals} from './channels.mjs'
 import {initDemos,recordDemo,demoTotals} from './demos.mjs'
 import {initSignIns,progress,verified,signInTotals,recordVerified} from './signins.mjs'
@@ -28,6 +29,7 @@ function validUpdate(m, today) {
 export default {
   async fetch(request, env, ctx) {
     const path=new URL(request.url).pathname
+    if(path==='/api/pool-evidence')return poolEvidence(request,ctx)
     if(path.startsWith('/api/pro/')){
       const res=await passRequest(request,env)
       if(path==='/api/pro/trial'&&res.ok)ctx.waitUntil(recordVerified(request,res,env).catch(()=>{}))
