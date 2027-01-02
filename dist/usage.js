@@ -49,10 +49,20 @@ function read(k){try{return sessionStorage.getItem(prefix+k)||memory.get(k)}catc
 function write(k,v){memory.set(k,v);try{sessionStorage.setItem(prefix+k,v)}catch{}}
 // Sign-in attempts use a separate tab ID so reopening a wallet picker after
 // a cancellation does not inflate the number of tabs that never complete.
-window.pwSignInMetrics=()=>{
- if(blocked||!crypto.randomUUID)return
+function signInTab(){
  let tab=read('signinTab')
  if(!/^[a-f0-9]{32}$/.test(tab||'')){tab=uuid();write('signinTab',tab)}
+ return tab
+}
+window.pwDemoMetrics=stage=>{
+ if(blocked||!crypto.randomUUID)return
+ const body=JSON.stringify({kind:'proDemo',stage,group,tab:signInTab(),browser:tierOptIn?visitor:''})
+ fetch('/api/usage',{method:'POST',headers:{'Content-Type':'application/json','X-Poolwave-Event':'1'},
+  credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',keepalive:true,body}).catch(()=>{})
+}
+window.pwSignInMetrics=()=>{
+ if(blocked||!crypto.randomUUID)return
+ const tab=signInTab()
  const id=uuid()
  let seq=0,step=0,reason='none'
  function mark(at,why='none'){

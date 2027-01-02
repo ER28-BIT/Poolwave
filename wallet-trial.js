@@ -33,7 +33,7 @@ function choices(){
  return list
 }
 
-export function verifyTrial(api){
+export function verifyTrial(api,allowDemo=false){
  return new Promise(resolve=>{
   const panel=document.createElement('dialog')
   panel.id='walletTrial'
@@ -43,8 +43,11 @@ export function verifyTrial(api){
    <h2 id="trialTitle">Sign in with Solana</h2>
    <p>Choose your wallet and sign a free message for <strong>poolwave.measuretwice.xyz</strong>. No transaction, fees or spending approval.</p>
    <div class="walletChoices"></div><p role="status"></p>
+   <button class="demoInstead" hidden>Try the wallet-free demo instead</button>
    <small>One trial per wallet. Signing in again restores the original expiry. We store a hash of your public address separately from site analytics.</small>`
   document.body.append(panel)
+  const instead=panel.querySelector('.demoInstead')
+  instead.onclick=()=>panel.close('demo')
   const buttons=panel.querySelector('.walletChoices'),status=panel.querySelector('[role=status]')
   // No telemetry failure should block a wallet or influence the sign-in result.
   let metrics
@@ -54,6 +57,7 @@ export function verifyTrial(api){
   function render(){
    if(busy)return
    const wallets=choices()
+   instead.hidden=!allowDemo||wallets.size>0
    track(0,wallets.size?'none':'no_wallet')
    buttons.replaceChildren()
    status.textContent=wallets.size?'':'No wallet detected. Open Poolwave in the Phantom or Solflare app browser, or use a wallet extension.'
@@ -105,7 +109,7 @@ export function verifyTrial(api){
   const off=registry.on('register',render)
   panel.onclose=()=>{
    if(!result)try{metrics?.closed()}catch{}
-   off();panel.remove();resolve(result)
+   off();panel.remove();resolve(panel.returnValue==='demo'?'demo':result)
   }
   panel.querySelector('.passClose').onclick=()=>panel.close()
   render()
