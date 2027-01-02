@@ -6,14 +6,14 @@ export function reports(symbol,modal,initial=1000,source='pool'){
  const size=[100,500,1000,2000].includes(initial)?initial:1000
  const offers=mainnetOffers(symbol,tokens[symbol],size)
  const supported=['SOL','JitoSOL','BONK','JUP'].includes(symbol)
- const campaign=document.body.dataset.world==='cosmos'&&!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1'?'poolwave_pro':'poolwave'
- const checkout=BILLING+'/checkout#'+new URLSearchParams({asset:symbol,positionUsd:size,source:campaign})
+ const campaign=navigator.globalPrivacyControl||navigator.doNotTrack==='1'?'':window.pwChannel?.()||(document.body.dataset.world==='cosmos'?'poolwave_pro':'poolwave')
+ const checkout=BILLING+'/checkout#'+new URLSearchParams({asset:symbol,positionUsd:size,...campaign&&{source:campaign}})
  const links=offers.map(o=>`<label>${o.title}<input readonly aria-label="${o.id} API URL" value="${o.url.replaceAll('&','&amp;')}"></label>`).join('')
  modal('Research Report · '+symbol,`
  <div id="reports"><p class="sandbox">StakeLens · Mainnet ${internal?'· Internal test':''}</p>
  ${supported?`<a class="previewCheckout" data-offer="exit" href="${checkout.replaceAll('&','&amp;')}">Preview $${size.toLocaleString('en-US')} of ${symbol} free →</a>
  <p>See the liquidity verdict first. A signed exit report with estimated slippage costs 0.02 USDC. The pool may differ.</p>`:''}
- ${symbol==='SOL'?`<a class="previewCheckout" href="${BILLING}/reports/liquidity-change/sample">Free 24-hour Liquidity Change sample →</a>
+ ${symbol==='SOL'?`<a class="previewCheckout" href="${BILLING}/reports/liquidity-change/sample${window.pwChannel?.()?"?utm_source="+window.pwChannel():""}">Free 24-hour Liquidity Change sample →</a>
  <p>See how the lower-impact pool for 50 SOL changes from Raydium to Orca in a synthetic example.</p>`:''}
  <div id="mainnetOffers">
  ${symbol==='SOL'?`<a data-offer="sizing" href="${BILLING}/checkout#product=sizing&amp;source=${campaign}"><span>Signed SOL sizing · 0.05 USDC<br><small>See how much SOL $1,000 represents at the reference price.</small></span><b>Review →</b></a>`:''}

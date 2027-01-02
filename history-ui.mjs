@@ -54,7 +54,7 @@ export function installHistory(panel,decorate=()=>{}){
    el('watchScope').textContent='Check '+size.value+' SOL on Raydium and Orca every 30 minutes. Review the optional 0.05 USDC report when modeled impact moves by 5 bps or more.'
   }
   const params=new URLSearchParams({product:'change',sizeSol:size.value})
-  if(!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1')params.set('source','poolwave_pro')
+  if(!navigator.globalPrivacyControl&&navigator.doNotTrack!=='1')params.set('source',window.pwChannel?.()||'poolwave_pro')
   buy.href='https://stakelens-billing.onrender.com/checkout#'+params
  }
  size.onchange=updateOffer

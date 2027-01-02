@@ -3,8 +3,9 @@ import {verifyTrial} from './wallet-trial.js'
 import qr from 'qrcode-generator'
 
 const api=async (op,headers={})=>{
+ const channel=['trial','order'].includes(op)&&window.pwChannel?.()
  const r=await fetch('/api/pro/'+op,{method:'POST',credentials:'same-origin',redirect:'error',
-  headers:{'X-Poolwave-Pass':'1',...headers},signal:AbortSignal.timeout(26000)})
+  headers:{'X-Poolwave-Pass':'1',...(channel?{'X-Poolwave-Channel':channel}:{}),...headers},signal:AbortSignal.timeout(26000)})
  if(!r.ok)throw Error(String(r.status))
  return r.json()
 }

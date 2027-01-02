@@ -1,3 +1,4 @@
+import {channelTotals} from './channels.mjs'
 import {initDemos,recordDemo,demoTotals} from './demos.mjs'
 import {initSignIns,progress,verified,signInTotals,recordVerified} from './signins.mjs'
 import {passAction,initPasses,passCounts,passRequest,hasPass,reconcile} from './passes.mjs'
@@ -157,7 +158,7 @@ export class DiscoveryTotals extends DurableObject {
     const interest=this.sql.exec(`SELECT cohort,source,asset,product,stage,size,count(*) AS total
       FROM interest WHERE day BETWEEN ? AND ? GROUP BY cohort,source,asset,product,stage,size`,today-29,today).toArray()
     const reliability=summary(this.sql.exec('SELECT sample FROM observations WHERE day BETWEEN ? AND ?',today-29,today))
-    return {today, growth:{...growth(this.sql,today),passes:passCounts(this.sql,today-29),signIns:signInTotals(this.sql,today,Date.now()),demos:demoTotals(this.sql,today,Date.now())}, interest, reliability, rows:this.sql.exec(`SELECT day,event,sum(total) AS total FROM counts
+    return {today, growth:{...growth(this.sql,today),channels:channelTotals(this.sql,today),passes:passCounts(this.sql,today-29),signIns:signInTotals(this.sql,today,Date.now()),demos:demoTotals(this.sql,today,Date.now())}, interest, reliability, rows:this.sql.exec(`SELECT day,event,sum(total) AS total FROM counts
       WHERE day BETWEEN ? AND ? GROUP BY day,event ORDER BY day,event`,today-29,today).toArray()};
   }
 
