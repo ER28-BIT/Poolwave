@@ -125,3 +125,10 @@ and regression checks before supporting new program versions.
 
 Run `node --test *.test.mjs test/*.test.cjs`, `npm run build` and
 `npm run deploy:check` before release.
+
+If the main RPC cannot serve a batch, PublicNode reads one pool at a time
+to stay within its ten-account limit. If the Worker is unreachable the
+browser can perform that same read directly. As with the market feed, the
+public data providers can see network requests. No account cookies or
+page URL accompany the direct requests. Coinbase Exchange supplies the SOL
+reference. Upstream failures leave the check unverified.

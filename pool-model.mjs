@@ -15,7 +15,7 @@ export function assessBacking(pool,batch,now=Date.now()){
   !Array.isArray(p.sides)||p.sides.length!==2||p.sides[0].mint===p.sides[1].mint||
   !p.sides.every(s=>pool.assets.includes('solana_'+s.mint)&&/^\d{1,20}$/.test(s.units)&&
    Number.isInteger(s.decimals)&&s.decimals>=0&&s.decimals<=18))return missing
- const proof={...missing,p,at:batch.at,slot:batch.slot}
+ const proof={...missing,p,at:p.at??batch.at,slot:p.slot??batch.slot}
  const anchors=p.sides.filter(s=>names.has(s.mint))
  if(!anchors.length)return proof
  const sol=batch.sol

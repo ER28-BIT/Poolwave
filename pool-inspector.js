@@ -1,4 +1,5 @@
 import {assessBacking,depthAtSize,assetName,maxAge} from './pool-model.mjs'
+import {directEvidence} from './pool-evidence.mjs'
 import {sizes} from './position.mjs'
 
 const $=id=>document.getElementById(id)
@@ -114,8 +115,12 @@ export function inspector(){
   paint(null,'Matching both token mints…','checking')
   if(request?.ids!==ids||Date.now()-request.started>=24000){
    const pending=fetch('/api/pool-evidence?ids='+ids,{credentials:'omit',redirect:'error',
-    referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})
+    referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9500)})
     .then(r=>{if(!r.ok)throw Error();return r.json()})
+    .catch(()=>{
+     if(request?.ids!==ids||document.hidden)throw Error()
+     return directEvidence(ids.split(','))
+    })
    request={ids,started:Date.now(),pending}
   }
   request.pending.then(data=>{
