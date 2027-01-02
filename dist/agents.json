@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "alternateCatalog": "https://stakelens-billing.onrender.com/agents.json",
   "discovery": "https://poolwave.measuretwice.xyz/.well-known/x402",
   "mcp": {
     "package": "stakelens-mcp",
