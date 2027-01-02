@@ -316,10 +316,11 @@ async function poolFeed(k,reset){
  let data
  try{
   data=(await request(url)).data
-  if(!Array.isArray(data)||(!Object.hasOwn(tokens,k)&&!parse(data).length))throw Error('No priced pools')
+  if(!Array.isArray(data)||(!market&&!parse(data).length))throw Error('No priced pools')
  }catch(error){
-  if(Object.hasOwn(tokens,k)||turnKey!==symbol)throw error
-  data=dexRows(await request('https://api.dexscreener.com/token-pairs/v1/solana/'+k),k)
+  if(market||turnKey!==symbol)throw error
+  const mint=mintOf(k)
+  data=dexRows(await request('https://api.dexscreener.com/token-pairs/v1/solana/'+mint),mint)
  }
  const entry={data,time:Date.now()}
  try{sessionStorage.setItem(id,JSON.stringify(entry))}catch{}

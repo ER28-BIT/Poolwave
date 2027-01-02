@@ -1,5 +1,5 @@
 import {assessBacking,depthAtSize,assetName,maxAge} from './pool-model.mjs'
-import {directEvidence} from './pool-evidence.mjs'
+import {observe} from './pool-evidence.mjs'
 import {sizes} from './position.mjs'
 
 const $=id=>document.getElementById(id)
@@ -98,12 +98,14 @@ export function inspector(){
    if(selected!==selection)return
    const now=Date.now()
    for(const item of pools){
-    item.proof=batch?assessBacking(item,batch,now):{status,message}
+    item.proof=batch?.pending?.includes(item.id)?{status:'checking',message:'Matching both token mints…'}:
+     batch?assessBacking(item,batch,now):{status,message}
     const node=$('labels').querySelector('[data-pool="'+item.id+'"]')
     if(node)mark(node,item.proof.status)
    }
    render(pool.proof)
    if(batch){
+    clearTimeout(expiry)
     const until=Math.min(observed,batch.at,batch.sol?.time??Infinity)+maxAge
     if(Number.isFinite(until))expiry=setTimeout(()=>paint(null,'Expired · Refresh for a new check'),Math.max(0,until-now))
    }
@@ -114,15 +116,15 @@ export function inspector(){
   }
   paint(null,'Matching both token mints…','checking')
   if(request?.ids!==ids||Date.now()-request.started>=24000){
-   const pending=fetch('/api/pool-evidence?ids='+ids,{credentials:'omit',redirect:'error',
-    referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9500)})
-    .then(r=>{if(!r.ok)throw Error();return r.json()})
-    .catch(()=>{
-     if(request?.ids!==ids||document.hidden)throw Error()
-     return directEvidence(ids.split(','))
-    })
-   request={ids,started:Date.now(),pending}
+   const current=request={ids,started:Date.now()}
+   const ordered=[pool.id,...pools.filter(item=>item.id!==pool.id).map(item=>item.id)]
+   current.pending=observe(ordered,fetch,data=>{
+    current.partial=data
+    current.paint?.(data)
+   })
   }
+  request.paint=paint
+  if(request.partial)paint(request.partial)
   request.pending.then(data=>{
    if(!Array.isArray(data?.pools)||Date.now()-observed>=maxAge)throw Error()
    paint(data)

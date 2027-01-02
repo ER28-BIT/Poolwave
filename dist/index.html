@@ -47,7 +47,7 @@
 <div id="vaultList"></div>
 <p>Verified backing means matched on-chain SOL, USDC or USDT balances cover at least 40% of reported liquidity, or 80% when both assets qualify. Above 120% signals a mismatch. Stablecoins count at $1. Other tokens contribute $0 to this check.</p>
 <p>Thin backing can reflect one-sided liquidity. The check cannot establish token safety, locked funds or a guaranteed exit.</p>
-<p>Depth models selling your USD size at the selected token price into this pool alone. Impact includes the swap fee versus pre-trade spot. Estimates stop at unchecked ticks and exclude network fees and market movement.</p></details>
+<p>Depth converts your USD size to tokens at the displayed feed price, then models a sale into this pool alone. Impact includes the swap fee and uses the on-chain spot price, which may differ from the feed. Estimates stop at unchecked ticks and exclude network fees and market movement.</p></details>
 </section>
 <button id="ringReadout"></button>
 <section id="executionHistory" aria-labelledby="executionHistoryHeading" hidden>

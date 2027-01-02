@@ -86,19 +86,18 @@ Keep the namespace and migration history when deploying updates.
 
 Choose **Find mint** or paste any base58 Solana mint in the asset picker.
 Shared links accept `?mint=<address>` and `?token=<address>`. Matching a
-known mint retains its existing asset features. Other addresses use the
-GeckoTerminal Solana feed with a DEX Screener fallback. Address syntax
+known mint retains its existing asset features. Single-mint searches use
+GeckoTerminal with a DEX Screener fallback. Address syntax
 does not prove a token exists. Empty results never substitute SOL. Usage
 events group custom mints as `custom`. They do not include the typed address.
 
 The map still sizes spheres by the selected feed metric. Each badge and
-the **Pool depth** panel refer to a specific pool address. Public GET
-`/api/pool-evidence?ids=<pool1>,<pool2>` accepts up to five distinct pool
-addresses. The Worker reads Solana at confirmed commitment. A discovery
+the **Pool depth** panel refer to a specific pool address. The browser reads up to
+five distinct pools at confirmed commitment using PublicNode. A discovery
 read determines account addresses. The second read must match the
 program, configuration, mints and vaults and contains the pool, its vaults,
 mint decimals, fee configuration, current tick array where applicable and
-slot clock together. Responses cache for 20 seconds. Saved data and
+slot clock together. The tab reuses matching requests for up to 24 seconds. Saved data and
 replays do not use live badges. Results expire within 90 seconds.
 
 - A check mark means measured reference assets cover at least 40% of
@@ -126,9 +125,8 @@ and regression checks before supporting new program versions.
 Run `node --test *.test.mjs test/*.test.cjs`, `npm run build` and
 `npm run deploy:check` before release.
 
-If the main RPC cannot serve a batch, PublicNode reads one pool at a time
-to stay within its ten-account limit. If the Worker is unreachable the
-browser can perform that same read directly. As with the market feed, the
+After discovery, PublicNode reads each pool separately, with at most two
+requests running at once and the selected pool first in line. As with the market feed, the
 public data providers can see network requests. No account cookies or
 page URL accompany the direct requests. Coinbase Exchange supplies the SOL
 reference. Upstream failures leave the check unverified.

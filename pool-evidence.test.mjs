@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {base58} from '@scure/base'
 import {isKey,tokenKey,dexRows} from './mint.mjs'
 import {assessBacking,depthAtSize} from './pool-model.mjs'
-import {poolEvidence,observe} from './pool-evidence.mjs'
+import {observe} from './pool-evidence.mjs'
 import {poolLayout,inspectPool,tickWindow,tickKey} from './pool-accounts.mjs'
 import {validUsage} from './growth.mjs'
 
@@ -79,7 +79,7 @@ test('concentrated model walks both directions, clips at gaps, vault and array l
 })
 const account=(owner,bytes)=>({owner,executable:false,space:bytes.length,data:[bytes.toString('base64'),'base64']})
 const put=(buf,offset,k)=>buf.set(base58.decode(k),offset)
-test('pool program, exact vault mint, initialized state and fees are checked',()=>{
+function classicFixture(){
  const poolBytes=Buffer.alloc(752)
  poolBytes.writeBigUInt64LE(6n);poolBytes.writeBigUInt64LE(25n,176);poolBytes.writeBigUInt64LE(10000n,184)
  poolBytes.writeBigUInt64LE(17n,192)
@@ -90,6 +90,10 @@ test('pool program, exact vault mint, initialized state and fees are checked',()
   mb[44]=i?6:9;mb[45]=1;put(vb,0,mint);vb[108]=1;vb.writeBigUInt64LE(500n,64)
   accounts.set(mint,account(token,mb));accounts.set(vault,account(token,vb))
  }
+ return {accounts,poolBytes}
+}
+test('pool program, exact vault mint, initialized state and fees are checked',()=>{
+ const {accounts,poolBytes}=classicFixture()
  assert.throws(()=>poolLayout(id,account(token,poolBytes)))
  const layout=poolLayout(id,account(classic,poolBytes))
  const r=inspectPool(layout,accounts,null,1)
@@ -109,18 +113,49 @@ test('Whirlpool tick data must identify this pool, array and program',async()=>{
  assert.throws(()=>tickWindow(layout,ref,account(classic,bytes)))
  put(bytes,9956,key(2));assert.throws(()=>tickWindow(layout,ref,account(orca,bytes)))
 })
-test('public endpoint bounds requests and hides raw RPC data on missing accounts and errors',async()=>{
- const req=(params,method='GET')=>new Request('https://example.org/api/pool-evidence?'+params,{method})
- const fail=()=>{throw Error('private')}
- for(const q of ['ids='+id+','+id,'ids='+id+'&other=1','ids='+id+'&ids='+sol,'ids=bad','', 'ids='+Array.from({length:6},(_,i)=>key(i)).join(',')]){
-  assert.equal((await poolEvidence(req(q),{},fail)).status,400)
- }
- assert.equal((await poolEvidence(req('ids='+id,'POST'),{},fail)).status,405)
- const down=await poolEvidence(req('ids='+id),{},fail)
- assert.equal(down.status,503);assert.deepEqual(await down.json(),{error:'unavailable'})
+test('reads are bounded, credential-free and limited to fixed RPC methods',async()=>{
+ const fail=()=>{throw Error('not reached')}
+ for(const ids of [[id,id],['bad'],[],Array.from({length:6},(_,i)=>key(i))])
+  await assert.rejects(observe(ids,fail),/Invalid pools/)
+ let calls=0
+ await assert.rejects(observe([id],async()=>{calls++;return new Response(null,{status:429})}),/RPC unavailable/)
+ assert.equal(calls,1)
  const data=await observe([id],async(u,opts)=>{
+  assert.equal(u,'https://solana-rpc.publicnode.com')
+  assert.equal(opts.credentials,'omit')
+  assert.equal(opts.referrerPolicy,'no-referrer')
   assert.equal(JSON.parse(opts.body).method,'getMultipleAccounts')
   return Response.json({result:{context:{slot:1},value:[null]}})
  })
  assert.deepEqual(data.pools,[])
+})
+test('selected pool reads first and survives a failed neighbor, slot floor and clock are enforced',async()=>{
+ const {accounts,poolBytes}=classicFixture()
+ const response=(value,slot=15)=>Response.json({result:{context:{slot},value}})
+ const record=account(classic,poolBytes), ids=[id,key(20),key(21)]
+ const order=[],updates=[]
+ let slot=16
+ const rpc=async(url,opts)=>{
+  if(url.startsWith('https://api.exchange.coinbase.com/'))return Response.json({price:'50',time:new Date().toISOString()})
+  const [keys,params]=JSON.parse(opts.body).params
+  if(!params.minContextSlot)return response(keys.map(()=>record))
+  assert.equal(params.minContextSlot,15)
+  assert(keys.length<=10)
+  order.push(keys[1])
+  if(keys[1]===key(20))return new Response(null,{status:429})
+  const clock=Buffer.alloc(40)
+  clock.writeBigUInt64LE(16n)
+  clock.writeBigInt64LE(BigInt(Math.floor(Date.now()/1000)),32)
+  return response([account(token,clock),record,...keys.slice(2).map(k=>accounts.get(k))],slot)
+ }
+ const result=await observe(ids,rpc,row=>updates.push(row))
+ assert.deepEqual(order,ids)
+ assert.equal(result.pools.length,2)
+ assert.equal(result.pools[0].id,id)
+ assert.equal(result.pools[0].slot,16)
+ assert(updates.some(row=>row.pools[0].id===id))
+ slot=17
+ await assert.rejects(observe([id],rpc),/No current snapshot/)
+ slot=14
+ await assert.rejects(observe([id],rpc),/No current snapshot/)
 })
